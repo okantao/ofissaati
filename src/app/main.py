@@ -1,9 +1,11 @@
 from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
 
 from app.config import get_settings
 from app.exception_handlers import register_exception_handlers
 from app.observability import configure_logging, log_requests
-from app.routers import health
+from app.routers import health, pages
+from app.templating import STATIC_DIR
 
 
 def create_app() -> FastAPI:
@@ -11,7 +13,9 @@ def create_app() -> FastAPI:
     app = FastAPI(title="OfisSaati")
     app.middleware("http")(log_requests)
     register_exception_handlers(app)
+    app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
     app.include_router(health.router)
+    app.include_router(pages.router)
     return app
 
 
