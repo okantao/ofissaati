@@ -1,0 +1,26 @@
+# Ortam / gizli dosyalar
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Araçlar
+.idea/
+.vscode/
+*.log
+dist/
+build/
+
+# Teslim çıktıları (yalnızca zip içinde gönderilir)
+repo_bundle.txt
+git_history.txt
