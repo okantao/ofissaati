@@ -1,0 +1,19 @@
+# Render Blueprint: Dashboard → New → Blueprint → bu repo seçilir.
+# Gizli değerler (sync: false) Render panelinden girilir, repoya yazılmaz.
+services:
+  - type: web
+    name: ofissaati
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: main
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: SECRET_KEY
+        generateValue: true
+      - key: ENVIRONMENT
+        value: production
+      - key: LOG_LEVEL
+        value: INFO
