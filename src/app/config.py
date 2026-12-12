@@ -1,0 +1,37 @@
+from functools import lru_cache
+from typing import Final
+
+from pydantic import field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# İş kuralı sabitleri (docs/01_PRD.md → MVP Kapsamı). Kod içine sayı gömülmez, buradan okunur.
+MAX_ACTIVE_APPOINTMENTS: Final = 2
+CANCEL_DEADLINE_HOURS: Final = 2
+NO_SHOW_LIMIT: Final = 3
+BAN_DAYS: Final = 7
+
+DISPLAY_TIMEZONE: Final = "Europe/Istanbul"
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    database_url: str
+    secret_key: str
+    environment: str = "development"
+    log_level: str = "INFO"
+
+    @field_validator("database_url")
+    @classmethod
+    def use_psycopg_driver(cls, value: str) -> str:
+        # Render/Neon "postgres://" veya "postgresql://" verir; SQLAlchemy psycopg3 sürücüsünü
+        # ancak açıkça "postgresql+psycopg://" yazılırsa seçer.
+        for prefix in ("postgres://", "postgresql://"):
+            if value.startswith(prefix):
+                return "postgresql+psycopg://" + value.removeprefix(prefix)
+        return value
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
