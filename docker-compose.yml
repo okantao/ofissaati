@@ -1,2 +1,31 @@
-# Servisler feature/ci-docker dalında tanımlanacak.
-services: {}
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ofissaati
+      POSTGRES_PASSWORD: ofissaati
+      POSTGRES_DB: ofissaati
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ofissaati -d ofissaati"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  app:
+    build: .
+    env_file: .env
+    environment:
+      # .env içindeki localhost adresi container içinden erişilemez; compose ağındaki db kullanılır.
+      DATABASE_URL: postgresql://ofissaati:ofissaati@db:5432/ofissaati
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:

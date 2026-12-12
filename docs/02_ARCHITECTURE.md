@@ -13,7 +13,12 @@ _Kişi 1 tarafından doldurulacak._
 ## API Özeti
 | Yöntem | Yol | Rol | Açıklama |
 | --- | --- | --- | --- |
-| GET | `/health` | herkes | Uygulama ve veritabanı durumu |
+| GET | `/health` | herkes | `SELECT 1` ile DB kontrolü; 200 `{"status":"ok","db":"ok"}` veya 503 |
+| GET | `/` | herkes | Şimdilik `/login`'e 303 yönlendirir |
+| GET | `/login` | herkes | Giriş sayfası (Jinja2 + HTMX) |
+| POST | `/auth/login` | herkes | _Kişi 1 — planlandı._ Form: `email`, `password`; başarıda cookie + `HX-Redirect`, hatada 401 |
+
+Tüm hata yanıtları `{"error": {"code": "...", "message": "..."}}` biçimindedir; kodlar `src/app/services/errors.py` içindedir.
 
 ## Mimari Kararlar (ADR)
 ### ADR-01: Veritabanı olarak PostgreSQL
