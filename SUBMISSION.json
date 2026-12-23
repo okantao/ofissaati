@@ -1,0 +1,18 @@
+{
+  "project_name": "OfisSaati - Akademisyen Görüşme ve Randevu Yönetim Sistemi",
+  "live_url": "https://ofissaati.onrender.com",
+  "health_endpoint": "https://ofissaati.onrender.com/health",
+  "repo_url": "https://github.com/okantao/ofissaati",
+  "ci_run_url": "https://github.com/okantao/ofissaati/actions/runs/0",
+  "demo_video_url": "https://youtu.be/ornek-link",
+  "demo_timestamps": {
+    "live_product_walkthrough": "00:15",
+    "core_logic_and_error_case": "01:40",
+    "ci_cd_and_ai_workflow": "03:10"
+  },
+  "tech_stack": ["FastAPI", "SQLAlchemy", "PostgreSQL", "Jinja2", "HTMX", "Docker", "GitHub Actions", "Render"],
+  "ai_tools_used": ["Claude Code"],
+  "team_members": [
+    { "name": "Ad Soyad", "student_id": "202XXXX", "github_username": "okantao", "role": "Tüm geliştirme" }
+  ]
+}
