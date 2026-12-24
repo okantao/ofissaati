@@ -13,6 +13,6 @@
   "tech_stack": ["FastAPI", "SQLAlchemy", "PostgreSQL", "Jinja2", "HTMX", "Docker", "GitHub Actions", "Render"],
   "ai_tools_used": ["Claude Code"],
   "team_members": [
-    { "name": "Ad Soyad", "student_id": "202XXXX", "github_username": "okantao", "role": "Tüm geliştirme" }
+    { "name": "Okan VAROL", "student_id": "242802054", "github_username": "okantao", "role": "Tüm geliştirme" }
   ]
 }
