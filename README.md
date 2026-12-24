@@ -23,14 +23,21 @@ python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\act
 pip install -r requirements-dev.txt
 cp .env.example .env
 docker compose up -d db                              # yalnızca veritabanı
+alembic upgrade head                                 # şemayı kur/güncelle
 uvicorn app.main:app --reload --app-dir src
 ```
+
+Docker ile çalışırken migration'lar container açılışında kendiliğinden uygulanır. Model değişince:
+`alembic revision --autogenerate -m "kisa aciklama"`.
 
 ### Lint ve test
 ```bash
 ruff check . && ruff format --check .
 pytest -q
 ```
+Entegrasyon testleri şemayı sıfırladığı için adı `_test` ile biten ayrı bir veritabanı ister
+(varsayılan `ofissaati_test`; bir kez: `docker compose exec db createdb -U ofissaati ofissaati_test`).
+Veritabanı yoksa bu testler yerelde atlanır, CI'da başarısız olur.
 
 ## Canlıya Alma (Render + Neon)
 1. [Neon](https://neon.tech) üzerinde ücretsiz bir PostgreSQL projesi açın, bağlantı adresini

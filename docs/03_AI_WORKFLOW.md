@@ -16,6 +16,13 @@ testleriyle birlikte. Bu çalışma ilk depoda yapıldı; proje 23.12.2026'da te
 geçilince mevcut kod bu yeni depoya taşındı. `CLAUDE.md` bağlamı sayesinde hata gövdesi, `config.py`
 sabitleri ve test kuralları ilk denemede doğru üretildi.
 
+**2. gün — veri modeli (Claude Code, 24.12.2026):**
+> "bugünü yap ve pushla"
+
+Sonuç: README'deki günlük plan bağlam olarak yettiği için kısa prompt yeterli oldu. SQLAlchemy
+modelleri, ilk Alembic migration'ı, şema testleri ve mimari doküman (ERD, durum diyagramı, ADR'ler)
+üretildi; migration geçici bir PostgreSQL 17 kümesinde ileri/geri çalıştırılarak denendi.
+
 ## YZ Hataları ve İnsan Müdahalesi
 | Tarih | Ne üretildi? | Nasıl fark edildi? | Nasıl düzeltildi? |
 | --- | --- | --- | --- |
