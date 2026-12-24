@@ -19,5 +19,5 @@ EXPOSE 8000
 
 # Render PORT değişkenini kendisi verir; yerelde 8000 kullanılır.
 # İstek logunu uygulama JSON olarak tuttuğu için uvicorn access log kapalı.
-# Alembic eklendiğinde (2. gün) migration'lar her açılışta uygulanır.
-CMD ["sh", "-c", "if [ -f alembic.ini ]; then alembic upgrade head; fi && exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --no-access-log"]
+# Bekleyen migration'lar her açılışta uygulanır; başarısız olursa uygulama başlamaz.
+CMD ["sh", "-c", "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --no-access-log"]
