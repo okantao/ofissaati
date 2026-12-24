@@ -6,8 +6,8 @@ randevu aldığı bir web uygulamasıdır. Çakışan randevular veritabanı sev
 edilen slotlar bekleme listesindeki öğrenciye otomatik atanır.
 
 ## Canlı Erişim
-- **Canlı Uygulama:** _henüz yayınlanmadı_
-- **Health Check:** _henüz yayınlanmadı_
+- **Canlı Uygulama:** https://ofissaati.onrender.com
+- **Health Check:** https://ofissaati.onrender.com/health
 
 ## Kurulum ve Çalıştırma
 
