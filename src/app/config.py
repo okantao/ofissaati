@@ -10,6 +10,11 @@ CANCEL_DEADLINE_HOURS: Final = 2
 NO_SHOW_LIMIT: Final = 3
 BAN_DAYS: Final = 7
 
+ACCESS_TOKEN_COOKIE: Final = "access_token"
+ACCESS_TOKEN_MINUTES: Final = 120
+PASSWORD_MIN_LENGTH: Final = 8
+PASSWORD_MAX_LENGTH: Final = 128
+
 DISPLAY_TIMEZONE: Final = "Europe/Istanbul"
 
 
@@ -20,6 +25,10 @@ class Settings(BaseSettings):
     secret_key: str
     environment: str = "development"
     log_level: str = "INFO"
+
+    @property
+    def is_production(self) -> bool:
+        return self.environment == "production"
 
     @field_validator("database_url")
     @classmethod

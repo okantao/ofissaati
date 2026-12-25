@@ -1,7 +1,17 @@
 // HTMX 4xx/5xx yanıtlarını varsayılan olarak ekrana basmaz. API'nin
-// {"error": {"code", "message"}} gövdesindeki Türkçe mesajı hedef alana yazar.
+// {"error": {"code", "message"}} gövdesindeki Türkçe mesaj, isteği atan formun
+// .form-error alanına yazılır; form dışındaki isteklerde hedef alan kullanılır.
+function errorTarget(event) {
+  return event.detail.elt.querySelector(".form-error") || event.detail.target;
+}
+
+document.addEventListener("htmx:beforeRequest", (event) => {
+  const box = event.detail.elt.querySelector(".form-error");
+  if (box) box.textContent = "";
+});
+
 document.addEventListener("htmx:responseError", (event) => {
-  const target = event.detail.target;
+  const target = errorTarget(event);
   if (!target) return;
   let message = "Beklenmeyen bir hata oluştu.";
   try {
@@ -14,7 +24,6 @@ document.addEventListener("htmx:responseError", (event) => {
 });
 
 document.addEventListener("htmx:sendError", (event) => {
-  if (event.detail.target) {
-    event.detail.target.textContent = "Sunucuya ulaşılamadı. Bağlantınızı kontrol edin.";
-  }
+  const target = errorTarget(event);
+  if (target) target.textContent = "Sunucuya ulaşılamadı. Bağlantınızı kontrol edin.";
 });

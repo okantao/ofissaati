@@ -2,6 +2,7 @@ from typing import Final
 
 # Hata kodları tek yerde tutulur; router'lar ve servisler bu sabitleri kullanır.
 NOT_AUTHENTICATED: Final = "NOT_AUTHENTICATED"
+INVALID_CREDENTIALS: Final = "INVALID_CREDENTIALS"
 FORBIDDEN: Final = "FORBIDDEN"
 NOT_FOUND: Final = "NOT_FOUND"
 SLOT_TAKEN: Final = "SLOT_TAKEN"
