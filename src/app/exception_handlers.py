@@ -1,12 +1,16 @@
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.services import errors
+from app.templating import templates
 
 
-async def handle_app_error(_: Request, exc: errors.AppError) -> JSONResponse:
+async def handle_app_error(request: Request, exc: errors.AppError) -> Response:
+    # Tarayıcıda korumalı bir sayfayı açan kişi ham JSON yerine giriş formunu görür.
+    if exc.code == errors.NOT_AUTHENTICATED and "text/html" in request.headers.get("accept", ""):
+        return templates.TemplateResponse(request, "login.html", status_code=exc.status_code)
     return JSONResponse(errors.error_body(exc.code, exc.message), status_code=exc.status_code)
 
 

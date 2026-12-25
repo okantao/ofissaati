@@ -30,6 +30,15 @@ uvicorn app.main:app --reload --app-dir src
 Docker ile çalışırken migration'lar container açılışında kendiliğinden uygulanır. Model değişince:
 `alembic revision --autogenerate -m "kisa aciklama"`.
 
+### İlk sekreter hesabı
+Öğrenci ve akademisyen hesaplarını sekreter `/admin` sayfasından açar. Sekreter hesabı komut satırından
+oluşturulur; şifre ekranda gösterilmeden sorulur:
+```bash
+docker compose exec app python -m app.create_admin --email sekreter@example.edu --name "Ad Soyad"
+```
+Docker olmadan: `src/` klasörü `PYTHONPATH` içindeyken aynı `python -m app.create_admin ...` komutu
+çalışır. Canlı veritabanı için komut, `DATABASE_URL` Neon adresine ayarlanarak yerelden çalıştırılır.
+
 ### Lint ve test
 ```bash
 ruff check . && ruff format --check .

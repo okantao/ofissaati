@@ -131,9 +131,18 @@ erDiagram
 | Yöntem | Yol | Rol | Açıklama |
 | --- | --- | --- | --- |
 | GET | `/health` | herkes | `SELECT 1` ile DB kontrolü; 200 `{"status":"ok","db":"ok"}` veya 503 |
-| GET | `/` | herkes | Şimdilik `/login`'e 303 yönlendirir |
-| GET | `/login` | herkes | Giriş sayfası (Jinja2 + HTMX) |
-| POST | `/auth/login` | herkes | _Planlandı (3. gün)._ Form: `email`, `password`; başarıda cookie + `HX-Redirect`, hatada 401 |
+| GET | `/` | herkes | Girişliyse rolün sayfasına, değilse `/login`'e 303 yönlendirir |
+| GET | `/login` | herkes | Giriş sayfası; girişliyse `/` adresine 303 |
+| POST | `/auth/login` | herkes | Form: `email`, `password`; 204 + cookie + `HX-Redirect`, hatada 401 `INVALID_CREDENTIALS` |
+| POST | `/auth/logout` | herkes | Cookie'yi siler; 204 + `HX-Redirect: /login` |
+| GET | `/student` | student | Öğrenci ana sayfası (içeriği 27 Aralık planında) |
+| GET | `/academic` | academic | Akademisyen ana sayfası (içeriği 26 Aralık planında) |
+| GET | `/admin` | admin | Kullanıcı listesi ve hesap oluşturma formu |
+| POST | `/admin/users` | admin | Form: `email`, `full_name`, `role` (student/academic), `password`; 201 + tablo satırı, aynı e-posta 409 `DUPLICATE` |
+
+Rol isteyen uçlar girişsiz istekte 401 `NOT_AUTHENTICATED`, yanlış rolde 403 `FORBIDDEN` döner. 401'de
+`Accept: text/html` gönderen tarayıcı, JSON yerine (yine 401 koduyla) giriş formunu görür. Rol kontrolü
+`src/app/dependencies.py` içindeki `require_role` ile yapılır.
 
 Tüm hata yanıtları `{"error": {"code": "...", "message": "..."}}` biçimindedir; kodlar `src/app/services/errors.py` içindedir.
 
@@ -151,11 +160,14 @@ Tüm hata yanıtları `{"error": {"code": "...", "message": "..."}}` biçiminded
 ### ADR-02: Kimlik doğrulama için HTTP-only cookie içinde JWT
 - **Bağlam:** Arayüz sunucuda üretilir ve HTMX ile çalışır; üç rol vardır ve sunucu tek container'dır.
 - **Karar:** Girişte `SECRET_KEY` ile imzalı, süreli bir JWT üretilir ve `HttpOnly`, `SameSite=Lax`,
-  canlıda `Secure` cookie olarak verilir. (Uygulaması 25 Aralık planındadır.)
+  canlıda `Secure` cookie olarak verilir; ömrü `ACCESS_TOKEN_MINUTES = 120` dakikadır. Token yalnızca
+  kullanıcı id'sini taşır, rol her istekte `users` tablosundan okunur. Şifreler argon2id ile hash'lenir.
 - **Alternatifler:** `localStorage` + `Authorization` başlığı XSS'te token'ı açığa çıkarır ve HTMX
-  isteklerine ek kod ister. Sunucu tarafı oturum tablosu her istekte ek sorgu ve temizlik işi getirir.
+  isteklerine ek kod ister. Sunucu tarafı oturum tablosu, süresi dolan kayıtlar için
+  temizlik işi getirir.
 - **Sonuç:** Tarayıcı cookie'yi kendisi taşır, JavaScript okuyamaz. Bedeli, verilmiş bir token'ın
-  süresi dolmadan sunucudan iptal edilememesidir; bu yüzden ömrü kısa tutulur.
+  süresi dolmadan sunucudan iptal edilememesidir; bu yüzden ömrü kısa tutulur. İstek başına bir
+  kullanıcı sorgusu karşılığında silinen hesap ve rol değişikliği hemen etkili olur.
 
 ### ADR-03: Arayüz için Jinja2 + HTMX (ayrı SPA yok)
 - **Bağlam:** Ekranlar form ve liste ağırlıklıdır; takvim dardır ve proje tek kişiyle yürür.

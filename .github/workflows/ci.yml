@@ -25,7 +25,7 @@ jobs:
           --health-retries 10
     env:
       DATABASE_URL: postgresql://ofissaati:ofissaati@localhost:5432/ofissaati_test
-      SECRET_KEY: ci-only-secret
+      SECRET_KEY: ci-only-secret-at-least-32-bytes-long
       REQUIRE_DB: "1"
     steps:
       - uses: actions/checkout@v4

@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block title %}Kullanıcılar{% endblock %}
+
+{% block content %}
+<section class="card">
+  <h1>Hesap oluştur</h1>
+  <form hx-post="/admin/users" hx-target="#accounts" hx-swap="beforeend" class="form"
+        hx-on::after-request="if (event.detail.successful) this.reset()">
+    <label for="full_name">Ad soyad</label>
+    <input id="full_name" name="full_name" maxlength="120" required>
+
+    <label for="email">E-posta</label>
+    <input id="email" name="email" type="email" maxlength="255" required>
+
+    <label for="role">Rol</label>
+    <select id="role" name="role" required>
+      <option value="student">Öğrenci</option>
+      <option value="academic">Akademisyen</option>
+    </select>
+
+    <label for="password">Geçici şifre (en az {{ password_min_length }} karakter)</label>
+    <input id="password" name="password" type="password" autocomplete="new-password"
+           minlength="{{ password_min_length }}" maxlength="{{ password_max_length }}" required>
+
+    <div class="form-error" role="alert" aria-live="polite"></div>
+
+    <button type="submit" class="btn btn-primary">Hesap oluştur</button>
+  </form>
+</section>
+
+<section class="card">
+  <h2>Kullanıcılar</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Ad soyad</th><th>E-posta</th><th>Rol</th></tr></thead>
+      <tbody id="accounts">
+        {% for account in accounts %}{% include "partials/user_row.html" %}{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

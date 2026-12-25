@@ -31,6 +31,8 @@ body {
   border-bottom: 1px solid var(--border);
 }
 
+.topbar nav { display: flex; align-items: center; gap: 12px; }
+
 .brand { font-weight: 700; color: var(--primary); text-decoration: none; font-size: 1.15rem; }
 
 .container { flex: 1; width: 100%; max-width: 960px; margin: 0 auto; padding: 24px 16px; }
@@ -44,20 +46,22 @@ body {
   padding: 24px;
 }
 
+.card + .card { margin-top: 16px; }
+.card h1, .card h2 { margin-top: 0; }
+
 .auth-card { max-width: 400px; margin: 40px auto; }
-.auth-card h1 { margin-top: 0; }
 
 .muted { color: var(--muted); }
 
 .form { display: flex; flex-direction: column; gap: 8px; }
 .form label { font-weight: 600; font-size: 0.9rem; }
-.form input {
+.form input, .form select {
   padding: 10px 12px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   font-size: 1rem;
 }
-.form input:focus { outline: 2px solid var(--primary); outline-offset: 1px; }
+.form input:focus, .form select:focus { outline: 2px solid var(--primary); outline-offset: 1px; }
 
 .form-error { color: var(--danger); min-height: 1.25em; font-size: 0.9rem; }
 
@@ -72,3 +76,7 @@ body {
 .btn-primary:hover { background: var(--primary-dark); }
 
 .htmx-request .btn { opacity: 0.6; cursor: progress; }
+
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 8px 12px; text-align: left; border-bottom: 1px solid var(--border); }

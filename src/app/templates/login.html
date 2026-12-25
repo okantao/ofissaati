@@ -7,7 +7,6 @@
   <h1>Giriş yap</h1>
   <p class="muted">Öğrenci, akademisyen veya bölüm sekreteri hesabınızla giriş yapın.</p>
 
-  {# POST /auth/login henüz yok, auth ile gelecek; başarıda HX-Redirect döner. #}
   <form hx-post="/auth/login" hx-target="#form-error" hx-swap="innerHTML" class="form">
     <label for="email">E-posta</label>
     <input id="email" name="email" type="email" autocomplete="username" required>
