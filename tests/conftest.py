@@ -5,4 +5,4 @@ import os
 os.environ.setdefault(
     "DATABASE_URL", "postgresql://ofissaati:ofissaati@localhost:5432/ofissaati_test"
 )
-os.environ.setdefault("SECRET_KEY", "test-secret-key")
+os.environ.setdefault("SECRET_KEY", "yalnizca-testlerde-kullanilan-anahtar")
