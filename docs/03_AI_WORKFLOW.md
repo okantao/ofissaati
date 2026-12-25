@@ -23,6 +23,12 @@ Sonuç: README'deki günlük plan bağlam olarak yettiği için kısa prompt yet
 modelleri, ilk Alembic migration'ı, şema testleri ve mimari doküman (ERD, durum diyagramı, ADR'ler)
 üretildi; migration geçici bir PostgreSQL 17 kümesinde ileri/geri çalıştırılarak denendi.
 
+**3. gün — giriş ve roller (Claude Code, 25.12.2026):**
+> "bugünün işini tamamla ve pushla"
+
+Sonuç: JWT cookie ile giriş/çıkış, rol kontrolü, sekreterin hesap oluşturma sayfası ve ilk sekreter
+hesabını açan komut üretildi. Üç rolün üç sayfaya erişimi (9 kombinasyon) testle doğrulandı.
+
 ## YZ Hataları ve İnsan Müdahalesi
 | Tarih | Ne üretildi? | Nasıl fark edildi? | Nasıl düzeltildi? |
 | --- | --- | --- | --- |
