@@ -136,8 +136,14 @@ erDiagram
 | POST | `/auth/login` | herkes | Form: `email`, `password`; 204 + cookie + `HX-Redirect`, hatada 401 `INVALID_CREDENTIALS` |
 | POST | `/auth/logout` | herkes | Cookie'yi siler; 204 + `HX-Redirect: /login` |
 | GET | `/student` | student | Öğrenci ana sayfası (içeriği 27 Aralık planında) |
-| GET | `/academic` | academic | Akademisyen ana sayfası (içeriği 26 Aralık planında) |
-| GET | `/admin` | admin | Kullanıcı listesi ve hesap oluşturma formu |
+| GET | `/academic` | academic | Haftalık şablon, izin günleri ve önümüzdeki 14 günün slotları; ufka giren günlerin slotlarını açar |
+| POST | `/academic/templates` | academic | Form: `weekday` (0 = Pazartesi), `start_time`, `end_time`, `slot_minutes`; 201 + takvim, çakışan aralık 409 `TEMPLATE_OVERLAP` |
+| DELETE | `/academic/templates/{id}` | academic | 200 + takvim; başkasının kaydı veya olmayan kayıt 404 |
+| POST | `/academic/time-offs` | academic | Form: `day`; 201 + takvim, aynı gün 409 `DUPLICATE`, geçmiş gün 422 |
+| DELETE | `/academic/time-offs/{id}` | academic | 200 + takvim; başkasının kaydı veya olmayan kayıt 404 |
+| GET | `/admin` | admin | Kullanıcı listesi, hesap oluşturma formu ve resmî tatiller |
+| POST | `/admin/holidays` | admin | Form: `day`, `name`; 201 + tatil listesi, aynı gün 409 `DUPLICATE`, geçmiş gün 422 |
+| DELETE | `/admin/holidays/{id}` | admin | 200 + tatil listesi; olmayan kayıt 404 |
 | POST | `/admin/users` | admin | Form: `email`, `full_name`, `role` (student/academic), `password`; 201 + tablo satırı, aynı e-posta 409 `DUPLICATE` |
 
 Rol isteyen uçlar girişsiz istekte 401 `NOT_AUTHENTICATED`, yanlış rolde 403 `FORBIDDEN` döner. 401'de
@@ -175,3 +181,15 @@ Tüm hata yanıtları `{"error": {"code": "...", "message": "..."}}` biçiminded
 - **Alternatifler:** React/Vue ayrı bir derleme hattı, ikinci bir dağıtım ve CORS/oturum yönetimi ister.
 - **Sonuç:** Tek depo, tek container, tek dağıtım. Bedeli, çok etkileşimli ekranların sınırlı
   kalmasıdır; panel grafikleri için yalnızca Chart.js eklenir.
+
+### ADR-04: Slotlar zamanlanmış iş olmadan, 14 günlük ufukla tabloya yazılır
+- **Bağlam:** Randevu ve bekleme listesi `slots` satırına bağlanır, çakışma kısıtı da bu satıra dayanır;
+  slotların veritabanında bulunması gerekir. Ücretsiz Render servisi uyuduğu için güvenilir bir
+  zamanlanmış iş yoktur.
+- **Karar:** Saf `generate_slots` fonksiyonu istenen slotları hesaplar, `services/schedule.py` bunları
+  tabloyla eşitler. Eşitleme; şablon, izin veya tatil değişince ve takvim sayfası açılınca çalışır.
+  Aynı akademisyenin takvimini değiştiren istekler satır kilidiyle sıraya girer.
+- **Alternatifler:** Slotları kaydetmeden her istekte hesaplamak, kısmi unique index'in bağlanacağı
+  satırı ortadan kaldırır. Harici cron ek bir servis ve gizli anahtar ister.
+- **Sonuç:** Ek altyapı gerekmez. Bedeli, sayfa açılışında bir yazma işlemi olmasıdır. Randevusu veya
+  bekleyeni olan slot şablon değişse de silinmez.

@@ -29,6 +29,13 @@ modelleri, ilk Alembic migration'ı, şema testleri ve mimari doküman (ERD, dur
 Sonuç: JWT cookie ile giriş/çıkış, rol kontrolü, sekreterin hesap oluşturma sayfası ve ilk sekreter
 hesabını açan komut üretildi. Üç rolün üç sayfaya erişimi (9 kombinasyon) testle doğrulandı.
 
+**4. gün — müsaitlik ve slot üretimi (Claude Code, 26.12.2026):**
+> "bugünün işini ve pushu yap"
+
+Sonuç: Saf slot üretim fonksiyonu, haftalık şablon/izin/tatil yönetimi ve akademisyen ekranı üretildi.
+Testlere ek olarak uygulama geçici bir PostgreSQL ile çalıştırıldı; aynı güne gönderilen 6 paralel
+çakışan şablondan yalnızca birinin kabul edildiği (1×201, 5×409) görüldü.
+
 ## YZ Hataları ve İnsan Müdahalesi
 | Tarih | Ne üretildi? | Nasıl fark edildi? | Nasıl düzeltildi? |
 | --- | --- | --- | --- |
