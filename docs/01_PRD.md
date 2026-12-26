@@ -58,6 +58,9 @@ Kullanım ortamı: masaüstü ve mobil tarayıcı (duyarlı arayüz). Saat dilim
 ### Akademisyen
 - **US-08** Bir akademisyen olarak haftalık şablon tanımlamak istiyorum (gün, başlangıç–bitiş,
   slot süresi); böylece slotlar her hafta otomatik üretilir.
+  - *Kabul:* Aynı gün içinde çakışan ikinci aralık 409 `TEMPLATE_OVERLAP` döner. Şablon, izin veya
+    tatil değişince kullanılmamış gelecek slotlar yeniden düzenlenir; randevusu veya bekleyeni olan
+    slot silinmez.
 - **US-09** Bir akademisyen olarak izin günleri eklemek istiyorum; böylece o günlerde slot
   açılmaz.
 - **US-10** Bir akademisyen olarak otomatik veya manuel onay seçmek, manuel modda bekleyen
@@ -97,6 +100,8 @@ MVP, 30 Aralık 2026 teslimine kadar canlıda çalışacak özelliklerdir.
 | `CANCEL_DEADLINE_HOURS` | 2 | Randevuya bu kadar saatten az kala iptal edilemez |
 | `NO_SHOW_LIMIT` | 3 | Bu sayıda gelmeme cezayı tetikler |
 | `BAN_DAYS` | 7 | Ceza süresi (gün) |
+| `SLOT_HORIZON_DAYS` | 14 | Bugün dahil kaç günün slotlarının açık tutulacağı |
+| `SLOT_MINUTES_MIN` / `SLOT_MINUTES_MAX` | 5 / 120 | Bir görüşmenin süre sınırları (dakika) |
 
 **Başarı ölçütleri**
 - Aynı slota gelen iki paralel istekten tam olarak biri 201, diğeri 409 döner (otomatik test).

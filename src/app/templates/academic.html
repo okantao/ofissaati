@@ -4,7 +4,42 @@
 
 {% block content %}
 <section class="card">
-  <h1>Görüşme saatlerim</h1>
-  <p class="muted">Henüz görüşme saati tanımlanmadı.</p>
+  <h1>Haftalık görüşme saati ekle</h1>
+  <form hx-post="/academic/templates" hx-target="#schedule" class="form"
+        hx-on::after-request="if (event.detail.successful) this.reset()">
+    <label for="weekday">Gün</label>
+    <select id="weekday" name="weekday" required>
+      {% for label in weekday_labels %}<option value="{{ loop.index0 }}">{{ label }}</option>{% endfor %}
+    </select>
+
+    <label for="start_time">Başlangıç</label>
+    <input id="start_time" name="start_time" type="time" required>
+
+    <label for="end_time">Bitiş</label>
+    <input id="end_time" name="end_time" type="time" required>
+
+    <label for="slot_minutes">Görüşme süresi (dakika)</label>
+    <input id="slot_minutes" name="slot_minutes" type="number" value="20"
+           min="{{ slot_minutes_min }}" max="{{ slot_minutes_max }}" required>
+
+    <div class="form-error" role="alert" aria-live="polite"></div>
+
+    <button type="submit" class="btn btn-primary">Saat ekle</button>
+  </form>
 </section>
+
+<section class="card">
+  <h2>İzin günü ekle</h2>
+  <form hx-post="/academic/time-offs" hx-target="#schedule" class="form"
+        hx-on::after-request="if (event.detail.successful) this.reset()">
+    <label for="time_off_day">Tarih</label>
+    <input id="time_off_day" name="day" type="date" min="{{ today.isoformat() }}" required>
+
+    <div class="form-error" role="alert" aria-live="polite"></div>
+
+    <button type="submit" class="btn btn-primary">İzin ekle</button>
+  </form>
+</section>
+
+<div id="schedule">{% include "partials/schedule.html" %}</div>
 {% endblock %}
