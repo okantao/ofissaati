@@ -1,16 +1,21 @@
 from collections.abc import Callable
+from datetime import datetime
 from typing import Annotated
 
-from fastapi import Cookie, Depends
+from fastapi import Cookie, Depends, Path
 from sqlalchemy.orm import Session
 
 from app.config import ACCESS_TOKEN_COOKIE, get_settings
 from app.db import get_db
 from app.models import User, UserRole
 from app.services import errors
+from app.services.clock import utc_now
 from app.services.security import read_access_token
 
 DbSession = Annotated[Session, Depends(get_db)]
+Now = Annotated[datetime, Depends(utc_now)]
+# Üst sınır PostgreSQL INTEGER'dır; aşan değer veritabanı hatası yerine 422 alsın.
+DbId = Annotated[int, Path(ge=1, le=2**31 - 1)]
 
 
 def get_optional_user(

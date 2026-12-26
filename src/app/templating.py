@@ -1,11 +1,17 @@
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
-from zoneinfo import ZoneInfo
 
 from fastapi.templating import Jinja2Templates
 
-from app.config import DISPLAY_TIMEZONE, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH
+from app.config import (
+    PASSWORD_MAX_LENGTH,
+    PASSWORD_MIN_LENGTH,
+    SLOT_HORIZON_DAYS,
+    SLOT_MINUTES_MAX,
+    SLOT_MINUTES_MIN,
+)
 from app.models import UserRole
+from app.services.clock import LOCAL_ZONE
 
 APP_DIR = Path(__file__).resolve().parent
 TEMPLATES_DIR = APP_DIR / "templates"
@@ -17,18 +23,29 @@ ROLE_LABELS = {
     UserRole.ADMIN: "Bölüm sekreteri",
 }
 
-_display_zone = ZoneInfo(DISPLAY_TIMEZONE)
+# date.weekday() sırası; strftime("%A") sunucunun diline bağlı olduğu için kullanılmaz.
+WEEKDAY_LABELS = ("Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar")
 
 
 def local_time(value: datetime, fmt: str = "%d.%m.%Y %H:%M") -> str:
     """DB'deki UTC zamanı arayüzde İstanbul saatiyle gösterir."""
     if value.tzinfo is None:
         raise ValueError("Naive datetime gösterilemez; DB'den gelen zaman UTC olmalı.")
-    return value.astimezone(_display_zone).strftime(fmt)
+    return value.astimezone(LOCAL_ZONE).strftime(fmt)
+
+
+def day_label(day: date) -> str:
+    return f"{day:%d.%m.%Y} {WEEKDAY_LABELS[day.weekday()]}"
 
 
 templates = Jinja2Templates(directory=TEMPLATES_DIR)
 templates.env.filters["local_time"] = local_time
+templates.env.filters["day_label"] = day_label
+templates.env.filters["weekday_label"] = WEEKDAY_LABELS.__getitem__
 templates.env.filters["role_label"] = ROLE_LABELS.__getitem__
 templates.env.globals["password_min_length"] = PASSWORD_MIN_LENGTH
 templates.env.globals["password_max_length"] = PASSWORD_MAX_LENGTH
+templates.env.globals["weekday_labels"] = WEEKDAY_LABELS
+templates.env.globals["slot_horizon_days"] = SLOT_HORIZON_DAYS
+templates.env.globals["slot_minutes_min"] = SLOT_MINUTES_MIN
+templates.env.globals["slot_minutes_max"] = SLOT_MINUTES_MAX
