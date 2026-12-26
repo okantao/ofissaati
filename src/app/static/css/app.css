@@ -95,3 +95,6 @@ th, td { padding: 8px 12px; text-align: left; border-bottom: 1px solid var(--bor
 }
 .slot-list { display: flex; flex-wrap: wrap; gap: 8px; }
 .slot-list li { padding: 6px 10px; border: 1px solid var(--border); border-radius: var(--radius); }
+
+/* HTMX hedefi olan sarmalayıcılar .card + .card boşluğunu keser. */
+#schedule, #holidays { margin-top: 16px; }
