@@ -47,7 +47,8 @@ Kullanım ortamı: masaüstü ve mobil tarayıcı (duyarlı arayüz). Saat dilim
   kuralı); böylece slotlar adil dağılır.
   - *Kabul:* 3. aktif randevu denemesi 422 `ACTIVE_LIMIT_REACHED` döner.
 - **US-05** Bir öğrenci olarak randevumu iptal etmek istiyorum; böylece slot başkasına açılır.
-  - *Kabul:* Randevuya 2 saatten az kaldıysa iptal 422 `CANCEL_DEADLINE_PASSED` ile reddedilir.
+  - *Kabul:* Randevuya 2 saatten az kaldıysa iptal 422 `CANCEL_DEADLINE_PASSED` ile reddedilir. Bu sınır
+    öğrencinin iptali içindir, akademisyeni bağlamaz (US-10).
 - **US-06** Bir öğrenci olarak dolu bir slot için bekleme listesine girmek istiyorum; böylece
   slot boşalırsa otomatik olarak bana atanır.
   - *Kabul:* İptal anında slot, aynı transaction içinde sıradaki öğrenciye atanır ve bildirim
@@ -65,9 +66,13 @@ Kullanım ortamı: masaüstü ve mobil tarayıcı (duyarlı arayüz). Saat dilim
   açılmaz.
 - **US-10** Bir akademisyen olarak otomatik veya manuel onay seçmek, manuel modda bekleyen
   randevuları onaylamak istiyorum.
+  - *Kabul:* Yalnızca saati gelmemiş randevu onaylanır. Akademisyen, onaylı randevuyu görüşme
+    başlayana kadar iptal edebilir; onaysız kalan isteği saati geçse de iptal edebilir. Onay modunun
+    değişmesi mevcut randevuları etkilemez.
 - **US-11** Bir akademisyen olarak geçmiş randevuları "geldi" (`COMPLETED`) veya "gelmedi"
   (`NO_SHOW`) olarak işaretlemek istiyorum.
   - *Kabul:* 3 kez `NO_SHOW` alan öğrenci 7 gün boyunca randevu alamaz (422 `STUDENT_BANNED`).
+    Ceza her 3. gelmemede yeniden verilir. Sonuç, görüşme saati başlamadan işaretlenemez.
 - **US-12** Bir akademisyen olarak panelde doluluk oranı, yoğun saatler ve gelmeme oranını grafikle
   görmek istiyorum.
 

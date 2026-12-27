@@ -34,8 +34,12 @@ stateDiagram-v2
     CANCELLED --> [*]
 ```
 
-Diyagramda olmayan her geçiş `InvalidTransition` hatasıdır. Geçişleri yapacak servis
-(`services/appointments.py`) 27 Aralık planındadır; bugün yalnızca durum değerleri ve kısıtları vardır.
+Diyagramda olmayan her geçiş `InvalidTransition` hatasıdır (422 `INVALID_TRANSITION`). Durum yalnızca
+`services/appointments.py` içindeki `transition` fonksiyonuyla değişir.
+
+**Randevu alırken eşzamanlılık:** Slot çakışmasını kısmi unique index engeller. Öğrenci satırı
+kilitlenir, böylece aynı öğrencinin paralel istekleri 2 aktif randevu sınırını aşamaz. Slot satırına
+alınan paylaşımlı kilit, takvim eşitlemesinin slotu o sırada silmesini önler.
 
 ## Veritabanı Şeması (ERD)
 ```mermaid
@@ -135,12 +139,17 @@ erDiagram
 | GET | `/login` | herkes | Giriş sayfası; girişliyse `/` adresine 303 |
 | POST | `/auth/login` | herkes | Form: `email`, `password`; 204 + cookie + `HX-Redirect`, hatada 401 `INVALID_CREDENTIALS` |
 | POST | `/auth/logout` | herkes | Cookie'yi siler; 204 + `HX-Redirect: /login` |
-| GET | `/student` | student | Öğrenci ana sayfası (içeriği 27 Aralık planında) |
-| GET | `/academic` | academic | Haftalık şablon, izin günleri ve önümüzdeki 14 günün slotları; ufka giren günlerin slotlarını açar |
+| GET | `/student` | student | Öğrencinin kendi randevuları ve akademisyen seçimi |
+| GET | `/student/slots?academic_id=` | student | Akademisyenin boş slotları; ufka giren günlerin slotlarını açar, akademisyen yoksa 404 |
+| POST | `/student/appointments` | student | Form: `slot_id`; 201 + randevu listesi, dolu slot 409 `SLOT_TAKEN`, kapalı slot 404, kural ihlali 422 `ACTIVE_LIMIT_REACHED` / `STUDENT_BANNED` |
+| POST | `/student/appointments/{id}/cancel` | student | 200 + randevu listesi; 422 `CANCEL_DEADLINE_PASSED` / `INVALID_TRANSITION`, başkasının randevusu 404 |
+| GET | `/academic` | academic | Aktif randevular, onay modu, haftalık şablon, izin günleri ve önümüzdeki 14 günün slotları; ufka giren günlerin slotlarını açar |
 | POST | `/academic/templates` | academic | Form: `weekday` (0 = Pazartesi), `start_time`, `end_time`, `slot_minutes`; 201 + takvim, çakışan aralık 409 `TEMPLATE_OVERLAP` |
 | DELETE | `/academic/templates/{id}` | academic | 200 + takvim; başkasının kaydı veya olmayan kayıt 404 |
 | POST | `/academic/time-offs` | academic | Form: `day`; 201 + takvim, aynı gün 409 `DUPLICATE`, geçmiş gün 422 |
 | DELETE | `/academic/time-offs/{id}` | academic | 200 + takvim; başkasının kaydı veya olmayan kayıt 404 |
+| POST | `/academic/appointments/{id}/status` | academic | Form: `status` (`CONFIRMED`, `CANCELLED`, `COMPLETED`, `NO_SHOW`); 200 + randevu listesi, geçersiz geçiş 422, başkasının randevusu 404 |
+| POST | `/academic/settings` | academic | Form: `auto_confirm` (true/false); 200 + randevu listesi |
 | GET | `/admin` | admin | Kullanıcı listesi, hesap oluşturma formu ve resmî tatiller |
 | POST | `/admin/holidays` | admin | Form: `day`, `name`; 201 + tatil listesi, aynı gün 409 `DUPLICATE`, geçmiş gün 422 |
 | DELETE | `/admin/holidays/{id}` | admin | 200 + tatil listesi; olmayan kayıt 404 |

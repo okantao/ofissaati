@@ -36,6 +36,13 @@ Sonuç: Saf slot üretim fonksiyonu, haftalık şablon/izin/tatil yönetimi ve a
 Testlere ek olarak uygulama geçici bir PostgreSQL ile çalıştırıldı; aynı güne gönderilen 6 paralel
 çakışan şablondan yalnızca birinin kabul edildiği (1×201, 5×409) görüldü.
 
+**5. gün — randevu ve iş kuralları (Claude Code, 27.12.2026):**
+> "bugünün işini hallet pushla"
+
+Sonuç: Durum makinesi, iş kuralları, öğrenci ve akademisyen onay ekranları üretildi. 25 durum çiftinin
+tamamı birim testle, aynı slota iki paralel istek (201/409) ve aynı öğrencinin üç paralel isteği
+(sınır aşılmıyor) gerçek PostgreSQL üzerinde entegrasyon testiyle doğrulandı.
+
 ## YZ Hataları ve İnsan Müdahalesi
 | Tarih | Ne üretildi? | Nasıl fark edildi? | Nasıl düzeltildi? |
 | --- | --- | --- | --- |
