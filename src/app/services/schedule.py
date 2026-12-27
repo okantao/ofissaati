@@ -1,3 +1,4 @@
+from collections.abc import Iterable
 from datetime import date, datetime, time, timedelta
 from itertools import groupby
 
@@ -7,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.config import SLOT_HORIZON_DAYS
 from app.models import (
+    ACTIVE_STATUSES,
     Appointment,
     AvailabilityTemplate,
     Holiday,
@@ -148,13 +150,55 @@ def refresh_slots(session: Session, academic_id: int, now: datetime) -> None:
 def upcoming_slots_by_day(
     session: Session, academic_id: int, now: datetime
 ) -> list[tuple[date, list[Slot]]]:
+    slots = _future_slots(session, academic_id, now)
+    wanted = _wanted_slots(session, academic_id, now)
+    booked = _booked_slot_ids(session, slots)
+    return _group_by_day(
+        slot for slot in slots if slot.id in booked or (slot.starts_at, slot.ends_at) in wanted
+    )
+
+
+def available_slots_by_day(
+    session: Session, academic_id: int, now: datetime
+) -> list[tuple[date, list[Slot]]]:
+    """Öğrencinin randevu alabileceği slotlar."""
+    slots = _future_slots(session, academic_id, now)
+    wanted = _wanted_slots(session, academic_id, now)
+    booked = _booked_slot_ids(session, slots)
+    return _group_by_day(
+        slot for slot in slots if slot.id not in booked and (slot.starts_at, slot.ends_at) in wanted
+    )
+
+
+def is_slot_open(session: Session, slot: Slot, now: datetime) -> bool:
+    """Slot gelecekte ve takvimde mi? Dolu olup olmadığına bakmaz, onu unique index zorlar.
+
+    İptal edilmiş randevusu olan slot, sonradan izin veya tatil eklense de silinemez; tabloda
+    durması randevuya açık olduğu anlamına gelmez.
+    """
+    return (slot.starts_at, slot.ends_at) in _wanted_slots(session, slot.academic_id, now)
+
+
+def _future_slots(session: Session, academic_id: int, now: datetime) -> list[Slot]:
     query = (
         select(Slot)
         .where(Slot.academic_id == academic_id, Slot.starts_at > now)
         .order_by(Slot.starts_at)
     )
-    grouped = groupby(session.scalars(query), key=lambda slot: local_day(slot.starts_at))
-    return [(day, list(slots)) for day, slots in grouped]
+    return list(session.scalars(query))
+
+
+def _booked_slot_ids(session: Session, slots: list[Slot]) -> set[int]:
+    query = select(Appointment.slot_id).where(
+        Appointment.slot_id.in_([slot.id for slot in slots]),
+        Appointment.status.in_(ACTIVE_STATUSES),
+    )
+    return set(session.scalars(query))
+
+
+def _group_by_day(slots: Iterable[Slot]) -> list[tuple[date, list[Slot]]]:
+    grouped = groupby(slots, key=lambda slot: local_day(slot.starts_at))
+    return [(day, list(day_slots)) for day, day_slots in grouped]
 
 
 def _sync_slots(session: Session, academic_id: int, now: datetime) -> None:

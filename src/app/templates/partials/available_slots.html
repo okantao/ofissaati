@@ -1,0 +1,19 @@
+<div hx-get="/student/slots?academic_id={{ academic.id }}" hx-target="#slots"
+     hx-trigger="appointments-changed from:body">
+  {% for day, slots in slot_days %}
+  <h3>{{ day | day_label }}</h3>
+  <ul class="slot-list slot-buttons">
+    {% for slot in slots %}
+    <li>
+      <form hx-post="/student/appointments" hx-target="#appointments" class="row-form">
+        <input type="hidden" name="slot_id" value="{{ slot.id }}">
+        <button type="submit" class="btn">{{ slot.starts_at | local_time("%H:%M") }}–{{ slot.ends_at | local_time("%H:%M") }}</button>
+        <span class="form-error" role="alert"></span>
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="muted">Önümüzdeki {{ slot_horizon_days }} günde boş görüşme saati yok.</p>
+  {% endfor %}
+</div>

@@ -3,7 +3,9 @@
 {% block title %}Görüşme saatlerim{% endblock %}
 
 {% block content %}
-<section class="card">
+<div id="appointments">{% include "partials/academic_appointments.html" %}</div>
+
+<section class="card schedule-form">
   <h1>Haftalık görüşme saati ekle</h1>
   <form hx-post="/academic/templates" hx-target="#schedule" class="form"
         hx-on::after-request="if (event.detail.successful) this.reset()">

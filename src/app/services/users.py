@@ -56,3 +56,15 @@ def create_user(
 
 def list_users(session: Session) -> list[User]:
     return list(session.scalars(select(User).order_by(User.full_name, User.id)))
+
+
+def list_academics(session: Session) -> list[User]:
+    query = select(User).where(User.role == UserRole.ACADEMIC).order_by(User.full_name, User.id)
+    return list(session.scalars(query))
+
+
+def get_academic(session: Session, academic_id: int) -> User:
+    user = session.get(User, academic_id)
+    if user is None or user.role is not UserRole.ACADEMIC:
+        raise errors.AppError(errors.NOT_FOUND, "Akademisyen bulunamadı.", 404)
+    return user

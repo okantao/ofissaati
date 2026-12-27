@@ -1,0 +1,20 @@
+{% if appointments %}
+<ul class="plain-list">
+  {% for item in appointments %}
+  <li>
+    <span>
+      {{ item.starts_at | local_time }}–{{ item.ends_at | local_time("%H:%M") }} · {{ item.person }}
+      <span class="badge badge-{{ item.status | lower }}">{{ item.status | status_label }}</span>
+    </span>
+    {% if item.actions %}
+    <form hx-post="/student/appointments/{{ item.id }}/cancel" hx-target="#appointments" class="row-form">
+      <span class="form-error" role="alert"></span>
+      <button type="submit" class="btn">İptal et</button>
+    </form>
+    {% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="muted">Henüz randevunuz yok.</p>
+{% endif %}

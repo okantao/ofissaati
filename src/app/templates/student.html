@@ -5,6 +5,23 @@
 {% block content %}
 <section class="card">
   <h1>Randevularım</h1>
-  <p class="muted">Henüz randevunuz yok.</p>
+  <div id="appointments">{% include "partials/student_appointments.html" %}</div>
+</section>
+
+<section class="card">
+  <h2>Randevu al</h2>
+  {% if academics %}
+  <div class="form">
+    <label for="academic_id">Akademisyen</label>
+    <select id="academic_id" name="academic_id" autocomplete="off"
+            hx-get="/student/slots" hx-target="#slots">
+      <option value="" disabled selected>Akademisyen seçin</option>
+      {% for academic in academics %}<option value="{{ academic.id }}">{{ academic.full_name }}</option>{% endfor %}
+    </select>
+  </div>
+  <div id="slots" aria-live="polite"></div>
+  {% else %}
+  <p class="muted">Henüz kayıtlı akademisyen yok.</p>
+  {% endif %}
 </section>
 {% endblock %}

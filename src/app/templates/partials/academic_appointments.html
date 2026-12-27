@@ -1,0 +1,29 @@
+<section class="card">
+  <h2>Randevular</h2>
+  <form hx-post="/academic/settings" hx-target="#appointments" class="row-form">
+    <input type="hidden" name="auto_confirm" value="{{ 'false' if auto_confirm else 'true' }}">
+    <span>Onay: <strong>{{ "Otomatik" if auto_confirm else "Manuel" }}</strong></span>
+    <button type="submit" class="btn">{{ "Manuel onaya geç" if auto_confirm else "Otomatik onaya geç" }}</button>
+    <span class="form-error" role="alert"></span>
+  </form>
+  {% if appointments %}
+  <ul class="plain-list">
+    {% for item in appointments %}
+    <li>
+      <span>
+        {{ item.starts_at | local_time }}–{{ item.ends_at | local_time("%H:%M") }} · {{ item.person }}
+        <span class="badge badge-{{ item.status | lower }}">{{ item.status | status_label }}</span>
+      </span>
+      <form hx-post="/academic/appointments/{{ item.id }}/status" hx-target="#appointments" class="row-form">
+        <span class="form-error" role="alert"></span>
+        {% for target in item.actions %}
+        <button type="submit" name="status" value="{{ target.value }}" class="btn">{{ target | action_label }}</button>
+        {% endfor %}
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="muted">Bekleyen veya yaklaşan randevu yok.</p>
+  {% endif %}
+</section>

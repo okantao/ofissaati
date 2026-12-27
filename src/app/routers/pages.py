@@ -3,7 +3,7 @@ from typing import Final
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
-from app.dependencies import OptionalUser, StudentUser
+from app.dependencies import OptionalUser
 from app.models import UserRole
 from app.templating import templates
 
@@ -26,8 +26,3 @@ def login_page(request: Request, user: OptionalUser) -> Response:
     if user:
         return RedirectResponse("/", status_code=303)
     return templates.TemplateResponse(request, "login.html")
-
-
-@router.get("/student", response_class=HTMLResponse)
-def student_page(request: Request, user: StudentUser) -> HTMLResponse:
-    return templates.TemplateResponse(request, "student.html", {"user": user})
