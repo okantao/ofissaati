@@ -7,8 +7,9 @@ from sqlalchemy.orm import Session
 
 from app.dependencies import AcademicUser, DbId, DbSession, Now
 from app.models import User
+from app.schemas.appointment import AppointmentStatusChange, ApprovalSettings
 from app.schemas.schedule import TemplateCreate, TimeOffCreate
-from app.services import schedule
+from app.services import appointments, schedule
 from app.services.clock import local_day
 from app.templating import templates
 
@@ -18,7 +19,11 @@ router = APIRouter(prefix="/academic", tags=["academic"])
 @router.get("", response_class=HTMLResponse)
 def academic_page(request: Request, user: AcademicUser, db: DbSession, now: Now) -> HTMLResponse:
     schedule.refresh_slots(db, user.id, now)
-    context = _schedule_context(db, user, now) | {"user": user, "today": local_day(now)}
+    context = (
+        _schedule_context(db, user, now)
+        | _appointment_context(db, user, now)
+        | {"user": user, "today": local_day(now)}
+    )
     return templates.TemplateResponse(request, "academic.html", context)
 
 
@@ -60,6 +65,44 @@ def remove_time_off(
 ) -> HTMLResponse:
     schedule.delete_time_off(db, user.id, time_off_id, now)
     return _schedule_partial(request, db, user, now)
+
+
+@router.post("/appointments/{appointment_id}/status", response_class=HTMLResponse)
+def change_appointment_status(
+    request: Request,
+    user: AcademicUser,
+    db: DbSession,
+    now: Now,
+    appointment_id: DbId,
+    form: Annotated[AppointmentStatusChange, Form()],
+) -> HTMLResponse:
+    appointments.change_by_academic(db, user.id, appointment_id, form.status, now)
+    return _appointment_partial(request, db, user, now)
+
+
+@router.post("/settings", response_class=HTMLResponse)
+def change_settings(
+    request: Request,
+    user: AcademicUser,
+    db: DbSession,
+    now: Now,
+    form: Annotated[ApprovalSettings, Form()],
+) -> HTMLResponse:
+    appointments.set_auto_confirm(db, user.id, form.auto_confirm)
+    return _appointment_partial(request, db, user, now)
+
+
+def _appointment_context(db: Session, user: User, now: datetime) -> dict[str, Any]:
+    return {
+        "appointments": appointments.list_active_for_academic(db, user.id, now),
+        "auto_confirm": appointments.is_auto_confirm(db, user.id),
+    }
+
+
+def _appointment_partial(request: Request, db: Session, user: User, now: datetime) -> HTMLResponse:
+    return templates.TemplateResponse(
+        request, "partials/academic_appointments.html", _appointment_context(db, user, now)
+    )
 
 
 def _schedule_context(db: Session, user: User, now: datetime) -> dict[str, Any]:

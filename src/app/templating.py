@@ -10,7 +10,7 @@ from app.config import (
     SLOT_MINUTES_MAX,
     SLOT_MINUTES_MIN,
 )
-from app.models import UserRole
+from app.models import AppointmentStatus, UserRole
 from app.services.clock import LOCAL_ZONE
 
 APP_DIR = Path(__file__).resolve().parent
@@ -21,6 +21,22 @@ ROLE_LABELS = {
     UserRole.STUDENT: "Öğrenci",
     UserRole.ACADEMIC: "Akademisyen",
     UserRole.ADMIN: "Bölüm sekreteri",
+}
+
+STATUS_LABELS = {
+    AppointmentStatus.PENDING: "Onay bekliyor",
+    AppointmentStatus.CONFIRMED: "Onaylandı",
+    AppointmentStatus.COMPLETED: "Tamamlandı",
+    AppointmentStatus.NO_SHOW: "Gelmedi",
+    AppointmentStatus.CANCELLED: "İptal edildi",
+}
+
+# Akademisyenin randevuyu bu duruma geçiren düğmesinin metni.
+ACTION_LABELS = {
+    AppointmentStatus.CONFIRMED: "Onayla",
+    AppointmentStatus.COMPLETED: "Geldi",
+    AppointmentStatus.NO_SHOW: "Gelmedi",
+    AppointmentStatus.CANCELLED: "İptal et",
 }
 
 # date.weekday() sırası; strftime("%A") sunucunun diline bağlı olduğu için kullanılmaz.
@@ -43,6 +59,8 @@ templates.env.filters["local_time"] = local_time
 templates.env.filters["day_label"] = day_label
 templates.env.filters["weekday_label"] = WEEKDAY_LABELS.__getitem__
 templates.env.filters["role_label"] = ROLE_LABELS.__getitem__
+templates.env.filters["status_label"] = STATUS_LABELS.__getitem__
+templates.env.filters["action_label"] = ACTION_LABELS.__getitem__
 templates.env.globals["password_min_length"] = PASSWORD_MIN_LENGTH
 templates.env.globals["password_max_length"] = PASSWORD_MAX_LENGTH
 templates.env.globals["weekday_labels"] = WEEKDAY_LABELS

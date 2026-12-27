@@ -97,4 +97,14 @@ th, td { padding: 8px 12px; text-align: left; border-bottom: 1px solid var(--bor
 .slot-list li { padding: 6px 10px; border: 1px solid var(--border); border-radius: var(--radius); }
 
 /* HTMX hedefi olan sarmalayıcılar .card + .card boşluğunu keser. */
-#schedule, #holidays { margin-top: 16px; }
+#schedule, #holidays, .schedule-form { margin-top: 16px; }
+
+.badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.8rem; background: var(--bg); border: 1px solid var(--border); }
+.badge-pending { background: #fef3c7; border-color: #fcd34d; }
+.badge-confirmed { background: #dcfce7; border-color: #86efac; }
+.badge-no_show { background: #fee2e2; border-color: #fca5a5; }
+
+.slot-buttons li { padding: 0; border: 0; }
+.slot-buttons .form-error:empty { display: none; }
+.slot-buttons .btn { border: 1px solid var(--border); background: var(--surface); }
+.slot-buttons .btn:hover { border-color: var(--primary); color: var(--primary); }
