@@ -1,0 +1,15 @@
+{% if holidays %}
+<ul class="plain-list">
+  {% for item in holidays %}
+  <li>
+    <span>{{ item.day | day_label }} · {{ item.name }}</span>
+    <form hx-delete="/admin/holidays/{{ item.id }}" hx-target="#holidays" class="row-form">
+      <button type="submit" class="btn">Sil</button>
+      <span class="form-error" role="alert"></span>
+    </form>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="muted">Yaklaşan resmî tatil yok.</p>
+{% endif %}

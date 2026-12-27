@@ -1,0 +1,60 @@
+<section class="card">
+  <h2>Haftalık şablon</h2>
+  {% if availability %}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Gün</th><th>Saat</th><th>Süre</th><th></th></tr></thead>
+      <tbody>
+        {% for item in availability %}
+        <tr>
+          <td>{{ item.weekday | weekday_label }}</td>
+          <td>{{ item.start_time.strftime("%H:%M") }}–{{ item.end_time.strftime("%H:%M") }}</td>
+          <td>{{ item.slot_minutes }} dk</td>
+          <td>
+            <form hx-delete="/academic/templates/{{ item.id }}" hx-target="#schedule" class="row-form">
+              <button type="submit" class="btn">Sil</button>
+              <span class="form-error" role="alert"></span>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="muted">Henüz görüşme saati tanımlanmadı.</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>İzin günlerim</h2>
+  {% if time_offs %}
+  <ul class="plain-list">
+    {% for item in time_offs %}
+    <li>
+      <span>{{ item.day | day_label }}</span>
+      <form hx-delete="/academic/time-offs/{{ item.id }}" hx-target="#schedule" class="row-form">
+        <button type="submit" class="btn">Sil</button>
+        <span class="form-error" role="alert"></span>
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="muted">Yaklaşan izin günü yok.</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>Önümüzdeki {{ slot_horizon_days }} günün slotları</h2>
+  {% for day, slots in slot_days %}
+  <h3>{{ day | day_label }}</h3>
+  <ul class="slot-list">
+    {% for slot in slots %}
+    <li>{{ slot.starts_at | local_time("%H:%M") }}–{{ slot.ends_at | local_time("%H:%M") }}</li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="muted">Açık slot yok.</p>
+  {% endfor %}
+</section>

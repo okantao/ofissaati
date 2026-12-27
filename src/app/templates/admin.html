@@ -40,4 +40,22 @@
     </table>
   </div>
 </section>
+
+<section class="card">
+  <h2>Resmî tatiller</h2>
+  <p class="muted">Tatil günlerinde hiçbir akademisyen için görüşme saati açılmaz.</p>
+  <form hx-post="/admin/holidays" hx-target="#holidays" class="form"
+        hx-on::after-request="if (event.detail.successful) this.reset()">
+    <label for="holiday_day">Tarih</label>
+    <input id="holiday_day" name="day" type="date" min="{{ today.isoformat() }}" required>
+
+    <label for="holiday_name">Tatil adı</label>
+    <input id="holiday_name" name="name" maxlength="120" required>
+
+    <div class="form-error" role="alert" aria-live="polite"></div>
+
+    <button type="submit" class="btn btn-primary">Tatil ekle</button>
+  </form>
+  <div id="holidays">{% include "partials/holidays.html" %}</div>
+</section>
 {% endblock %}
