@@ -52,9 +52,18 @@ Kullanım ortamı: masaüstü ve mobil tarayıcı (duyarlı arayüz). Saat dilim
 - **US-06** Bir öğrenci olarak dolu bir slot için bekleme listesine girmek istiyorum; böylece
   slot boşalırsa otomatik olarak bana atanır.
   - *Kabul:* İptal anında slot, aynı transaction içinde sıradaki öğrenciye atanır ve bildirim
-    oluşturulur.
+    oluşturulur. Atama da randevu alma kurallarına uyar: cezalı veya 2 aktif randevusu olan öğrenci
+    atlanır, sıradaki kaydı durur. Atanan randevu, hocanın onay moduna göre `CONFIRMED` veya
+    `PENDING` olur.
+  - *Kabul:* Yalnızca dolu ve takvimde açık slotun sırasına girilir (boş slot 422, kapalı slot 404,
+    ikinci kayıt 409 `DUPLICATE`, cezalı öğrenci 422 `STUDENT_BANNED`). Slot iptal anında izin veya
+    tatil gününe denk geliyorsa ya da saati geçmişse kimseye atanmaz.
+  - *Kabul:* Görüşmeye 2 saatten az kala boşalan slot otomatik atanmaz; öğrenci iptal edemeyeceği bir
+    randevuyu habersizce almamalıdır. Slot boş kalır ve isteyen öğrenci kendisi alabilir.
 - **US-07** Bir öğrenci olarak randevumu `.ics` dosyası olarak indirmek istiyorum; böylece kendi
   takvimime ekleyebilirim.
+  - *Kabul:* Yalnızca öğrencinin kendi aktif randevusu indirilir; onay bekleyen randevu takvimde
+    "kesinleşmemiş" (`TENTATIVE`) görünür.
 
 ### Akademisyen
 - **US-08** Bir akademisyen olarak haftalık şablon tanımlamak istiyorum (gün, başlangıç–bitiş,
@@ -75,6 +84,9 @@ Kullanım ortamı: masaüstü ve mobil tarayıcı (duyarlı arayüz). Saat dilim
     Ceza her 3. gelmemede yeniden verilir. Sonuç, görüşme saati başlamadan işaretlenemez.
 - **US-12** Bir akademisyen olarak panelde doluluk oranı, yoğun saatler ve gelmeme oranını grafikle
   görmek istiyorum.
+  - *Kabul:* Panel son 30 günü ve önümüzdeki 14 günü kapsar. Doluluk = iptal edilmemiş randevusu olan
+    slot / tüm slotlar. Gelmeme oranı = `NO_SHOW` / (`COMPLETED` + `NO_SHOW`). Hesaplanacak veri yoksa
+    oran yerine "—" gösterilir.
 
 ### Bölüm sekreteri
 - **US-13** Bir bölüm sekreteri olarak resmî tatilleri tanımlamak istiyorum; böylece hiçbir hocanın
@@ -106,6 +118,7 @@ MVP, 30 Aralık 2026 teslimine kadar canlıda çalışacak özelliklerdir.
 | `NO_SHOW_LIMIT` | 3 | Bu sayıda gelmeme cezayı tetikler |
 | `BAN_DAYS` | 7 | Ceza süresi (gün) |
 | `SLOT_HORIZON_DAYS` | 14 | Bugün dahil kaç günün slotlarının açık tutulacağı |
+| `STATS_PAST_DAYS` | 30 | Hoca panelinin geriye dönük kapsadığı gün sayısı |
 | `SLOT_MINUTES_MIN` / `SLOT_MINUTES_MAX` | 5 / 120 | Bir görüşmenin süre sınırları (dakika) |
 
 **Başarı ölçütleri**

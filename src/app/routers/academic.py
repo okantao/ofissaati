@@ -9,7 +9,7 @@ from app.dependencies import AcademicUser, DbId, DbSession, Now
 from app.models import User
 from app.schemas.appointment import AppointmentStatusChange, ApprovalSettings
 from app.schemas.schedule import TemplateCreate, TimeOffCreate
-from app.services import appointments, schedule
+from app.services import appointments, schedule, stats
 from app.services.clock import local_day
 from app.templating import templates
 
@@ -25,6 +25,13 @@ def academic_page(request: Request, user: AcademicUser, db: DbSession, now: Now)
         | {"user": user, "today": local_day(now)}
     )
     return templates.TemplateResponse(request, "academic.html", context)
+
+
+@router.get("/panel", response_class=HTMLResponse)
+def panel_page(request: Request, user: AcademicUser, db: DbSession, now: Now) -> HTMLResponse:
+    schedule.refresh_slots(db, user.id, now)
+    context = {"user": user, "stats": stats.academic_stats(db, user.id, now)}
+    return templates.TemplateResponse(request, "panel.html", context)
 
 
 @router.post("/templates", response_class=HTMLResponse, status_code=201)

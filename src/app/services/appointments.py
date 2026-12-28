@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Final
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -20,8 +20,9 @@ from app.models import (
     AppointmentStatus,
     Slot,
     User,
+    WaitlistEntry,
 )
-from app.services import errors
+from app.services import errors, notifications
 from app.services.schedule import is_slot_open
 
 ACTIVE_SLOT_INDEX: Final = "uq_appointments_active_slot"
@@ -78,8 +79,12 @@ def check_can_book(banned_until: datetime | None, active_count: int, now: dateti
         )
 
 
+def is_cancel_deadline_passed(starts_at: datetime, now: datetime) -> bool:
+    return starts_at - now < timedelta(hours=CANCEL_DEADLINE_HOURS)
+
+
 def check_student_cancel(starts_at: datetime, now: datetime) -> None:
-    if starts_at - now < timedelta(hours=CANCEL_DEADLINE_HOURS):
+    if is_cancel_deadline_passed(starts_at, now):
         raise errors.AppError(
             errors.CANCEL_DEADLINE_PASSED,
             f"Randevuya {CANCEL_DEADLINE_HOURS} saatten az kaldığı için iptal edilemez.",
@@ -122,14 +127,7 @@ def book_slot(session: Session, student_id: int, slot_id: int, now: datetime) ->
     if slot is None or not is_slot_open(session, slot, now):
         raise errors.AppError(errors.NOT_FOUND, "Bu görüşme saati artık açık değil.", 404)
 
-    appointment = Appointment(
-        slot_id=slot.id,
-        student_id=student_id,
-        status=AppointmentStatus.CONFIRMED
-        if is_auto_confirm(session, slot.academic_id)
-        else AppointmentStatus.PENDING,
-    )
-    session.add(appointment)
+    appointment = _new_appointment(session, slot, student_id)
     try:
         session.flush()
     except IntegrityError as exc:
@@ -139,6 +137,12 @@ def book_slot(session: Session, student_id: int, slot_id: int, now: datetime) ->
                 errors.SLOT_TAKEN, "Bu saat az önce başkası tarafından alındı.", 409
             ) from exc
         raise
+    # Sırada beklerken slotu kendisi alan öğrencinin kaydı artık gereksizdir.
+    session.execute(
+        delete(WaitlistEntry).where(
+            WaitlistEntry.slot_id == slot.id, WaitlistEntry.student_id == student_id
+        )
+    )
     session.commit()
     return appointment
 
@@ -150,7 +154,7 @@ def cancel_by_student(
     if appointment.student_id != student_id:
         raise _not_found()
     check_student_cancel(slot.starts_at, now)
-    transition(appointment, AppointmentStatus.CANCELLED)
+    _cancel_and_reassign(session, appointment, slot, now)
     session.commit()
 
 
@@ -165,7 +169,10 @@ def change_by_academic(
     if slot.academic_id != academic_id:
         raise _not_found()
     check_academic_change(appointment.status, target, slot.starts_at, now)
-    transition(appointment, target)
+    if target is AppointmentStatus.CANCELLED:
+        _cancel_and_reassign(session, appointment, slot, now)
+    else:
+        transition(appointment, target)
     if target is AppointmentStatus.NO_SHOW:
         # Kilit, iki akademisyenin aynı anda işaretlemesinde sayımın eksik kalmasını önler.
         student = _lock_user(session, appointment.student_id)
@@ -213,6 +220,81 @@ def is_auto_confirm(session: Session, academic_id: int) -> bool:
 def set_auto_confirm(session: Session, academic_id: int, enabled: bool) -> None:
     session.merge(AcademicProfile(user_id=academic_id, auto_confirm=enabled))
     session.commit()
+
+
+def get_own_appointment(session: Session, student_id: int, appointment_id: int) -> AppointmentItem:
+    query = (
+        select(Appointment, Slot, User.full_name)
+        .join(Slot, Slot.id == Appointment.slot_id)
+        .join(User, User.id == Slot.academic_id)
+        .where(Appointment.id == appointment_id, Appointment.student_id == student_id)
+    )
+    row = session.execute(query).one_or_none()
+    if row is None:
+        raise _not_found()
+    appointment, slot, name = row
+    return _item(appointment, slot, name, ())
+
+
+def _new_appointment(session: Session, slot: Slot, student_id: int) -> Appointment:
+    appointment = Appointment(
+        slot_id=slot.id,
+        student_id=student_id,
+        status=AppointmentStatus.CONFIRMED
+        if is_auto_confirm(session, slot.academic_id)
+        else AppointmentStatus.PENDING,
+    )
+    session.add(appointment)
+    return appointment
+
+
+def _cancel_and_reassign(
+    session: Session, appointment: Appointment, slot: Slot, now: datetime
+) -> None:
+    """İptal ve sıradaki öğrenciye atama tek transaction'dadır; commit çağırana aittir."""
+    # Slot kilidi, sıraya girme ile iptali sıraya koyar; yoksa öğrenci boşalmış slotu bekleyebilir.
+    session.execute(select(Slot.id).where(Slot.id == slot.id).with_for_update(key_share=True))
+    # Öğrenciler iptal yazılmadan ve id sırasıyla kilitlenir. Aksi hâlde aynı slotu almaya çalışan
+    # sıradaki öğrenciyle veya başka bir iptalle karşılıklı bekleme (deadlock) oluşabilir.
+    waiting = _lock_waiting_students(session, slot.id)
+    transition(appointment, AppointmentStatus.CANCELLED)
+    session.flush()
+    # Öğrenci, artık iptal edemeyeceği bir randevuyu habersizce almamalı.
+    if is_cancel_deadline_passed(slot.starts_at, now):
+        return
+    if not waiting or not is_slot_open(session, slot, now):
+        return
+
+    # Satır kilidi: tam bu sırada sıradan çıkan öğrenciye randevu atanmaz.
+    entries = session.scalars(
+        select(WaitlistEntry)
+        .where(WaitlistEntry.slot_id == slot.id, WaitlistEntry.student_id.in_(waiting))
+        .order_by(WaitlistEntry.id)
+        .with_for_update()
+    ).all()
+    for entry in entries:
+        student = waiting[entry.student_id]
+        try:
+            check_can_book(student.banned_until, _count(session, student.id, *ACTIVE_STATUSES), now)
+        except errors.AppError:
+            continue
+        assigned = _new_appointment(session, slot, student.id)
+        session.delete(entry)
+        session.flush()
+        notifications.notify_waitlist_assigned(session, assigned, slot)
+        return
+
+
+def _lock_waiting_students(session: Session, slot_id: int) -> dict[int, User]:
+    waiting_ids = select(WaitlistEntry.student_id).where(WaitlistEntry.slot_id == slot_id)
+    query = (
+        select(User)
+        .where(User.id.in_(waiting_ids))
+        .order_by(User.id)
+        .with_for_update(key_share=True)
+    )
+    students = session.scalars(query, execution_options={"populate_existing": True})
+    return {student.id: student for student in students}
 
 
 def _student_actions(

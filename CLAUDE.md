@@ -88,7 +88,7 @@ Sabitler `config.py` içindedir, kod içine sayı gömme.
 - Kısıt ihlali `409 Conflict` olarak döner.
 
 **Bekleme listesi**
-- Bir randevu iptal edilince slot, bekleme listesinde sıradaki öğrenciye aynı transaction içinde atanır ve bildirim gönderilir.
+- Bir randevu iptal edilince slot, bekleme listesinde sıradaki öğrenciye aynı transaction içinde atanır ve bildirim gönderilir. Randevuya `CANCEL_DEADLINE_HOURS` saatten az kaldıysa atama yapılmaz, slot boş kalır.
 
 **Zaman**
 - Veritabanında tüm zamanlar UTC (`timestamptz`) tutulur. Arayüzde `Europe/Istanbul` saatine çevrilir.
