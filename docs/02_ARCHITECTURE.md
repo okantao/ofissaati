@@ -41,6 +41,11 @@ Diyagramda olmayan her geçiş `InvalidTransition` hatasıdır (422 `INVALID_TRA
 kilitlenir, böylece aynı öğrencinin paralel istekleri 2 aktif randevu sınırını aşamaz. Slot satırına
 alınan paylaşımlı kilit, takvim eşitlemesinin slotu o sırada silmesini önler.
 
+**İptal ve bekleme listesi:** İptal, sıradaki uygun öğrenciye atama ve bildirim tek transaction'dadır.
+Slot satırının kilidi, sıraya girme ile iptali sıraya koyar; böylece kimse boşalmış bir slotu beklemez.
+Sıradaki öğrencilerin satırları iptal yazılmadan önce ve id sırasıyla kilitlenir; bu, paralel randevu
+istekleri ve iptallerle karşılıklı beklemeyi (deadlock) önler ve 2 aktif randevu sınırını korur.
+
 ## Veritabanı Şeması (ERD)
 ```mermaid
 erDiagram
@@ -139,10 +144,15 @@ erDiagram
 | GET | `/login` | herkes | Giriş sayfası; girişliyse `/` adresine 303 |
 | POST | `/auth/login` | herkes | Form: `email`, `password`; 204 + cookie + `HX-Redirect`, hatada 401 `INVALID_CREDENTIALS` |
 | POST | `/auth/logout` | herkes | Cookie'yi siler; 204 + `HX-Redirect: /login` |
-| GET | `/student` | student | Öğrencinin kendi randevuları ve akademisyen seçimi |
-| GET | `/student/slots?academic_id=` | student | Akademisyenin boş slotları; ufka giren günlerin slotlarını açar, akademisyen yoksa 404 |
+| GET | `/student` | student | Okunmamış bildirimler, öğrencinin kendi randevuları, bekleme listesi ve akademisyen seçimi |
+| GET | `/student/slots?academic_id=` | student | Akademisyenin boş ve dolu slotları (dolu olanın sırasına girilir); ufka giren günlerin slotlarını açar, akademisyen yoksa 404 |
 | POST | `/student/appointments` | student | Form: `slot_id`; 201 + randevu listesi, dolu slot 409 `SLOT_TAKEN`, kapalı slot 404, kural ihlali 422 `ACTIVE_LIMIT_REACHED` / `STUDENT_BANNED` |
 | POST | `/student/appointments/{id}/cancel` | student | 200 + randevu listesi; 422 `CANCEL_DEADLINE_PASSED` / `INVALID_TRANSITION`, başkasının randevusu 404 |
+| GET | `/student/appointments/{id}/calendar.ics` | student | `text/calendar` dosyası; aktif olmayan randevu 422, başkasının randevusu 404 |
+| POST | `/student/slots/{id}/waitlist` | student | 201 + randevu ve bekleme listesi; boş slot 422, kapalı slot 404, ikinci kayıt veya kendi randevusu 409 `DUPLICATE`, ceza 422 `STUDENT_BANNED` |
+| DELETE | `/student/waitlist/{id}` | student | 200 + randevu ve bekleme listesi; başkasının kaydı veya olmayan kayıt 404 |
+| POST | `/student/notifications/{id}/read` | student | 200 + okunmamış bildirimler; başkasının bildirimi 404 |
+| GET | `/academic/panel` | academic | Doluluk, gelmeme oranı ve yoğun saatler (Chart.js); son 30 gün + önümüzdeki 14 gün |
 | GET | `/academic` | academic | Aktif randevular, onay modu, haftalık şablon, izin günleri ve önümüzdeki 14 günün slotları; ufka giren günlerin slotlarını açar |
 | POST | `/academic/templates` | academic | Form: `weekday` (0 = Pazartesi), `start_time`, `end_time`, `slot_minutes`; 201 + takvim, çakışan aralık 409 `TEMPLATE_OVERLAP` |
 | DELETE | `/academic/templates/{id}` | academic | 200 + takvim; başkasının kaydı veya olmayan kayıt 404 |

@@ -43,8 +43,17 @@ Sonuç: Durum makinesi, iş kuralları, öğrenci ve akademisyen onay ekranları
 tamamı birim testle, aynı slota iki paralel istek (201/409) ve aynı öğrencinin üç paralel isteği
 (sınır aşılmıyor) gerçek PostgreSQL üzerinde entegrasyon testiyle doğrulandı.
 
+**6. gün — bekleme listesi, `.ics` ve panel (Claude Code, 28.12.2026):**
+> "bugünün işini tamamla ve pushla"
+
+Sonuç: İptalde sıradaki öğrenciye otomatik atama ve bildirim, `.ics` indirme ve Chart.js paneli üretildi.
+İptal ile aynı anda gelen randevu ve sıraya girme istekleri gerçek PostgreSQL üzerinde paralel testle
+denendi. Panel ve öğrenci sayfası demo verisiyle açılıp ekran görüntüsünden kontrol edildi. Chart.js
+`integrity` değeri iki ayrı CDN'den indirilen dosyadan hesaplandı.
+
 ## YZ Hataları ve İnsan Müdahalesi
 | Tarih | Ne üretildi? | Nasıl fark edildi? | Nasıl düzeltildi? |
 | --- | --- | --- | --- |
 | 12.12.2026 | README'yi Python ile düzenlerken `.venv\Scripts\activate` metni normal string içinde yazıldı; `\a` kaçış dizisi zil karakterine (`\x07`) dönüştü ve komut bozuldu. | `SyntaxWarning: invalid escape sequence` uyarısı ve `cat -A` çıktısında `^G` görüldü. | Satır elle düzeltildi; sonraki düzenlemeler doğrudan dosya düzenleme aracıyla yapıldı. |
 | 12.12.2026 | `base.html` için HTMX CDN `integrity` (SRI) değeri YZ tarafından ezberden yazıldı. Yanlış olsaydı tarayıcı HTMX'i sessizce engellerdi. | Ezberden üretilen hash'lere güvenilmemesi kuralı gereği kontrol edildi. | Dosya `curl` ile indirilip `openssl dgst -sha384` ile hash hesaplandı; değer eşleşti, URL açık dosya yoluna (`/dist/htmx.min.js`) çevrildi. |
+| 28.12.2026 | İptalde atama kodu bekleme kaydını kilitlemeden okuyordu; tam o sırada sıradan çıkan öğrenciye yine de randevu atanabilirdi. | Commit öncesinde Claude Code'un kendi kodunu incelemesinde görüldü; bu yarışı deneyen bir test yoktu. | Kayıtlar `FOR UPDATE` ile okunacak şekilde düzeltildi. |
