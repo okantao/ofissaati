@@ -58,6 +58,8 @@ Kullanım ortamı: masaüstü ve mobil tarayıcı (duyarlı arayüz). Saat dilim
   - *Kabul:* Yalnızca dolu ve takvimde açık slotun sırasına girilir (boş slot 422, kapalı slot 404,
     ikinci kayıt 409 `DUPLICATE`, cezalı öğrenci 422 `STUDENT_BANNED`). Slot iptal anında izin veya
     tatil gününe denk geliyorsa ya da saati geçmişse kimseye atanmaz.
+  - *Kabul:* Görüşmeye 2 saatten az kala boşalan slot otomatik atanmaz; öğrenci iptal edemeyeceği bir
+    randevuyu habersizce almamalıdır. Slot boş kalır ve isteyen öğrenci kendisi alabilir.
 - **US-07** Bir öğrenci olarak randevumu `.ics` dosyası olarak indirmek istiyorum; böylece kendi
   takvimime ekleyebilirim.
   - *Kabul:* Yalnızca öğrencinin kendi aktif randevusu indirilir; onay bekleyen randevu takvimde

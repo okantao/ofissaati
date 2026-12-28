@@ -226,22 +226,31 @@ def test_ineligible_students_are_skipped_but_keep_their_place(
     assert _waiting_ids(db_session) == [banned.id, full.id]
 
 
-def test_academic_cancel_also_assigns(
+@pytest.mark.parametrize(
+    ("time_left", "assigned"),
+    [(timedelta(hours=2), True), (timedelta(hours=2, seconds=-1), False)],
+)
+def test_academic_cancel_assigns_until_cancel_deadline(
     client: TestClient,
     academic: User,
     slots: list[Slot],
     held: Appointment,
     make_user: MakeUser,
     db_session: Session,
+    time_left: timedelta,
+    assigned: bool,
 ) -> None:
     waiting = make_user(UserRole.STUDENT)
     _wait(db_session, slots[0], waiting)
     _login(client, academic)
+    _set_now(slots[0].starts_at - time_left)
 
     response = client.post(f"/academic/appointments/{held.id}/status", data={"status": "CANCELLED"})
 
     assert response.status_code == 200
-    assert _active_owner(db_session, slots[0]) == (waiting.id, PENDING)
+    expected = (waiting.id, PENDING) if assigned else None
+    assert _active_owner(db_session, slots[0]) == expected
+    assert _waiting_ids(db_session) == ([] if assigned else [waiting.id])
 
 
 def test_closed_slot_is_not_assigned(

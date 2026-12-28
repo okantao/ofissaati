@@ -79,8 +79,12 @@ def check_can_book(banned_until: datetime | None, active_count: int, now: dateti
         )
 
 
+def is_cancel_deadline_passed(starts_at: datetime, now: datetime) -> bool:
+    return starts_at - now < timedelta(hours=CANCEL_DEADLINE_HOURS)
+
+
 def check_student_cancel(starts_at: datetime, now: datetime) -> None:
-    if starts_at - now < timedelta(hours=CANCEL_DEADLINE_HOURS):
+    if is_cancel_deadline_passed(starts_at, now):
         raise errors.AppError(
             errors.CANCEL_DEADLINE_PASSED,
             f"Randevuya {CANCEL_DEADLINE_HOURS} saatten az kaldığı için iptal edilemez.",
@@ -255,6 +259,9 @@ def _cancel_and_reassign(
     waiting = _lock_waiting_students(session, slot.id)
     transition(appointment, AppointmentStatus.CANCELLED)
     session.flush()
+    # Öğrenci, artık iptal edemeyeceği bir randevuyu habersizce almamalı.
+    if is_cancel_deadline_passed(slot.starts_at, now):
+        return
     if not waiting or not is_slot_open(session, slot, now):
         return
 
