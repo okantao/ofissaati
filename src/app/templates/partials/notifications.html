@@ -1,0 +1,16 @@
+{% if notifications %}
+<section class="card notice">
+  <h2>Bildirimler</h2>
+  <ul class="plain-list">
+    {% for item in notifications %}
+    <li>
+      <span>{{ item.message }}</span>
+      <form hx-post="/student/notifications/{{ item.id }}/read" hx-target="#notifications" class="row-form">
+        <span class="form-error" role="alert"></span>
+        <button type="submit" class="btn">Okundu</button>
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}

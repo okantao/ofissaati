@@ -5,15 +5,24 @@
   <ul class="slot-list slot-buttons">
     {% for slot in slots %}
     <li>
+      {% if slot.is_waiting and slot.is_taken %}
+      <span class="slot-taken">{{ slot.starts_at | local_time("%H:%M") }}–{{ slot.ends_at | local_time("%H:%M") }} · Sıradasınız</span>
+      {% elif slot.is_taken %}
+      <form hx-post="/student/slots/{{ slot.id }}/waitlist" hx-target="#appointments" class="row-form">
+        <button type="submit" class="btn slot-taken">{{ slot.starts_at | local_time("%H:%M") }}–{{ slot.ends_at | local_time("%H:%M") }} · Dolu, sıraya gir</button>
+        <span class="form-error" role="alert"></span>
+      </form>
+      {% else %}
       <form hx-post="/student/appointments" hx-target="#appointments" class="row-form">
         <input type="hidden" name="slot_id" value="{{ slot.id }}">
         <button type="submit" class="btn">{{ slot.starts_at | local_time("%H:%M") }}–{{ slot.ends_at | local_time("%H:%M") }}</button>
         <span class="form-error" role="alert"></span>
       </form>
+      {% endif %}
     </li>
     {% endfor %}
   </ul>
   {% else %}
-  <p class="muted">Önümüzdeki {{ slot_horizon_days }} günde boş görüşme saati yok.</p>
+  <p class="muted">Önümüzdeki {{ slot_horizon_days }} günde açık görüşme saati yok.</p>
   {% endfor %}
 </div>

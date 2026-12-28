@@ -3,6 +3,8 @@
 {% block title %}Randevularım{% endblock %}
 
 {% block content %}
+<div id="notifications" aria-live="polite">{% include "partials/notifications.html" %}</div>
+
 <section class="card">
   <h1>Randevularım</h1>
   <div id="appointments">{% include "partials/student_appointments.html" %}</div>

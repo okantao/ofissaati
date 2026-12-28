@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+
+{% block title %}Panel{% endblock %}
+
+{% block head %}
+<script src="https://unpkg.com/chart.js@4.6.4/dist/chart.umd.min.js" integrity="sha384-QNblkbyxBIEDBeWMlGbRmPym07awAt0w3j/IL6gBfgQ85NJYarUUYonyyUpT8zPS" crossorigin="anonymous" defer></script>
+<script src="{{ url_for('static', path='js/panel.js') }}" defer></script>
+{% endblock %}
+
+{% block nav %}<a href="/academic">Görüşme saatlerim</a>{% endblock %}
+
+{% block content %}
+<section class="card">
+  <h1>Panel</h1>
+  <p class="muted">Son {{ stats_past_days }} gün ve önümüzdeki {{ slot_horizon_days }} gün.</p>
+  <div class="stat-row">
+    <div>
+      <p class="stat-label">Doluluk oranı</p>
+      <p class="stat-value">{{ stats.occupancy_rate | percent }}</p>
+      <p class="muted">{{ stats.slot_count }} slotun {{ stats.booked_count }} tanesi dolu</p>
+    </div>
+    <div>
+      <p class="stat-label">Gelmeme oranı</p>
+      <p class="stat-value">{{ stats.no_show_rate | percent }}</p>
+      <p class="muted">Sonuçlanan {{ stats.finished_count }} görüşmenin {{ stats.no_show_count }} tanesi</p>
+    </div>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Günlere göre doluluk</h2>
+  {% if stats.occupancy_by_weekday %}
+  <div class="chart-box"><canvas data-table="weekday-data" data-unit="percent" role="img" aria-label="Günlere göre doluluk çubuk grafiği; değerler aşağıdaki tabloda"></canvas></div>
+  <details class="chart-data">
+    <summary>Tablo olarak göster</summary>
+    <table id="weekday-data">
+      <thead><tr><th>Gün</th><th>Doluluk</th></tr></thead>
+      <tbody>
+        {% for day, rate in stats.occupancy_by_weekday.items() %}
+        <tr><td>{{ day | weekday_label }}</td><td data-value="{{ rate * 100 }}">{{ rate | percent }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </details>
+  {% else %}
+  <p class="muted">Bu dönemde slot yok.</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>Yoğun saatler</h2>
+  {% if stats.bookings_by_hour %}
+  <div class="chart-box"><canvas data-table="hour-data" data-unit="count" role="img" aria-label="Saatlere göre randevu sayısı çubuk grafiği; değerler aşağıdaki tabloda"></canvas></div>
+  <details class="chart-data">
+    <summary>Tablo olarak göster</summary>
+    <table id="hour-data">
+      <thead><tr><th>Saat</th><th>Randevu sayısı</th></tr></thead>
+      <tbody>
+        {% for hour, count in stats.bookings_by_hour.items() %}
+        <tr><td>{{ "%02d:00" | format(hour) }}</td><td data-value="{{ count }}">{{ count }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </details>
+  {% else %}
+  <p class="muted">Bu dönemde randevu yok.</p>
+  {% endif %}
+</section>
+{% endblock %}

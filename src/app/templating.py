@@ -9,8 +9,9 @@ from app.config import (
     SLOT_HORIZON_DAYS,
     SLOT_MINUTES_MAX,
     SLOT_MINUTES_MIN,
+    STATS_PAST_DAYS,
 )
-from app.models import AppointmentStatus, UserRole
+from app.models import ACTIVE_STATUSES, AppointmentStatus, UserRole
 from app.services.clock import LOCAL_ZONE
 
 APP_DIR = Path(__file__).resolve().parent
@@ -54,16 +55,23 @@ def day_label(day: date) -> str:
     return f"{day:%d.%m.%Y} {WEEKDAY_LABELS[day.weekday()]}"
 
 
+def percent(value: float | None) -> str:
+    return "—" if value is None else f"%{value * 100:.0f}"
+
+
 templates = Jinja2Templates(directory=TEMPLATES_DIR)
 templates.env.filters["local_time"] = local_time
 templates.env.filters["day_label"] = day_label
+templates.env.filters["percent"] = percent
 templates.env.filters["weekday_label"] = WEEKDAY_LABELS.__getitem__
 templates.env.filters["role_label"] = ROLE_LABELS.__getitem__
 templates.env.filters["status_label"] = STATUS_LABELS.__getitem__
 templates.env.filters["action_label"] = ACTION_LABELS.__getitem__
+templates.env.globals["active_statuses"] = ACTIVE_STATUSES
 templates.env.globals["password_min_length"] = PASSWORD_MIN_LENGTH
 templates.env.globals["password_max_length"] = PASSWORD_MAX_LENGTH
 templates.env.globals["weekday_labels"] = WEEKDAY_LABELS
 templates.env.globals["slot_horizon_days"] = SLOT_HORIZON_DAYS
+templates.env.globals["stats_past_days"] = STATS_PAST_DAYS
 templates.env.globals["slot_minutes_min"] = SLOT_MINUTES_MIN
 templates.env.globals["slot_minutes_max"] = SLOT_MINUTES_MAX

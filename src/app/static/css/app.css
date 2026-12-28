@@ -26,6 +26,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
   padding: 12px 16px;
   background: var(--surface);
   border-bottom: 1px solid var(--border);
@@ -108,3 +109,18 @@ th, td { padding: 8px 12px; text-align: left; border-bottom: 1px solid var(--bor
 .slot-buttons .form-error:empty { display: none; }
 .slot-buttons .btn { border: 1px solid var(--border); background: var(--surface); }
 .slot-buttons .btn:hover { border-color: var(--primary); color: var(--primary); }
+
+.slot-buttons .slot-taken { color: var(--muted); background: var(--bg); border-style: dashed; }
+.slot-buttons span.slot-taken { display: inline-block; padding: 6px 12px; font-size: 0.9rem; border: 1px dashed var(--border); border-radius: var(--radius); }
+
+.card .sub-heading { font-size: 1.15rem; margin: 24px 0 8px; }
+#notifications .card { margin-bottom: 16px; border-color: var(--primary); }
+
+.stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+.stat-label { margin: 0; font-weight: 600; font-size: 0.9rem; }
+.stat-value { margin: 4px 0; font-size: 2.5rem; font-weight: 700; line-height: 1.1; }
+.stat-row .muted { margin: 0; font-size: 0.9rem; }
+
+.chart-box { position: relative; height: 260px; }
+.chart-data { margin-top: 12px; }
+.chart-data summary { cursor: pointer; color: var(--muted); }

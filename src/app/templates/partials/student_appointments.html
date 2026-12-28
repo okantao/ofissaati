@@ -6,15 +6,38 @@
       {{ item.starts_at | local_time }}–{{ item.ends_at | local_time("%H:%M") }} · {{ item.person }}
       <span class="badge badge-{{ item.status | lower }}">{{ item.status | status_label }}</span>
     </span>
-    {% if item.actions %}
-    <form hx-post="/student/appointments/{{ item.id }}/cancel" hx-target="#appointments" class="row-form">
-      <span class="form-error" role="alert"></span>
-      <button type="submit" class="btn">İptal et</button>
-    </form>
-    {% endif %}
+    <div class="row-form">
+      {% if item.status in active_statuses %}
+      <a href="/student/appointments/{{ item.id }}/calendar.ics" download>Takvime ekle</a>
+      {% endif %}
+      {% if item.actions %}
+      <form hx-post="/student/appointments/{{ item.id }}/cancel" hx-target="#appointments" class="row-form">
+        <span class="form-error" role="alert"></span>
+        <button type="submit" class="btn">İptal et</button>
+      </form>
+      {% endif %}
+    </div>
   </li>
   {% endfor %}
 </ul>
 {% else %}
 <p class="muted">Henüz randevunuz yok.</p>
+{% endif %}
+
+{% if waitlist %}
+<h2 class="sub-heading">Bekleme listem</h2>
+<ul class="plain-list">
+  {% for item in waitlist %}
+  <li>
+    <span>
+      {{ item.starts_at | local_time }}–{{ item.ends_at | local_time("%H:%M") }} · {{ item.academic }}
+      <span class="badge">{{ item.position }}. sıra</span>
+    </span>
+    <form hx-delete="/student/waitlist/{{ item.id }}" hx-target="#appointments" class="row-form">
+      <span class="form-error" role="alert"></span>
+      <button type="submit" class="btn">Sıradan çık</button>
+    </form>
+  </li>
+  {% endfor %}
+</ul>
 {% endif %}

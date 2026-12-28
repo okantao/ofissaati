@@ -1,6 +1,8 @@
 from collections.abc import Iterable
+from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 from itertools import groupby
+from typing import TypeVar
 
 from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
@@ -24,6 +26,20 @@ from app.services.slots import SlotTime, generate_slots
 
 TIME_OFF_UNIQUE_CONSTRAINT = "uq_time_offs_academic_id_day"
 HOLIDAY_UNIQUE_CONSTRAINT = "uq_holidays_day"
+
+
+@dataclass(frozen=True)
+class SlotOption:
+    """Öğrenciye gösterilen slot: boşsa randevu alınır, doluysa sırasına girilir."""
+
+    id: int
+    starts_at: datetime
+    ends_at: datetime
+    is_taken: bool
+    is_waiting: bool
+
+
+SlotT = TypeVar("SlotT", Slot, SlotOption)
 
 
 def list_templates(session: Session, academic_id: int) -> list[AvailabilityTemplate]:
@@ -158,15 +174,25 @@ def upcoming_slots_by_day(
     )
 
 
-def available_slots_by_day(
-    session: Session, academic_id: int, now: datetime
-) -> list[tuple[date, list[Slot]]]:
-    """Öğrencinin randevu alabileceği slotlar."""
-    slots = _future_slots(session, academic_id, now)
+def slot_options_by_day(
+    session: Session, academic_id: int, student_id: int, now: datetime
+) -> list[tuple[date, list[SlotOption]]]:
+    """Takvimde açık slotlar; öğrencinin zaten randevulu olduğu slotlar hariç."""
     wanted = _wanted_slots(session, academic_id, now)
+    slots = [
+        slot
+        for slot in _future_slots(session, academic_id, now)
+        if (slot.starts_at, slot.ends_at) in wanted
+    ]
     booked = _booked_slot_ids(session, slots)
+    own = _booked_slot_ids(session, slots, student_id)
+    waiting = set(
+        session.scalars(select(WaitlistEntry.slot_id).where(WaitlistEntry.student_id == student_id))
+    )
     return _group_by_day(
-        slot for slot in slots if slot.id not in booked and (slot.starts_at, slot.ends_at) in wanted
+        SlotOption(slot.id, slot.starts_at, slot.ends_at, slot.id in booked, slot.id in waiting)
+        for slot in slots
+        if slot.id not in own
     )
 
 
@@ -188,15 +214,19 @@ def _future_slots(session: Session, academic_id: int, now: datetime) -> list[Slo
     return list(session.scalars(query))
 
 
-def _booked_slot_ids(session: Session, slots: list[Slot]) -> set[int]:
+def _booked_slot_ids(
+    session: Session, slots: list[Slot], student_id: int | None = None
+) -> set[int]:
     query = select(Appointment.slot_id).where(
         Appointment.slot_id.in_([slot.id for slot in slots]),
         Appointment.status.in_(ACTIVE_STATUSES),
     )
+    if student_id is not None:
+        query = query.where(Appointment.student_id == student_id)
     return set(session.scalars(query))
 
 
-def _group_by_day(slots: Iterable[Slot]) -> list[tuple[date, list[Slot]]]:
+def _group_by_day(slots: Iterable[SlotT]) -> list[tuple[date, list[SlotT]]]:
     grouped = groupby(slots, key=lambda slot: local_day(slot.starts_at))
     return [(day, list(day_slots)) for day, day_slots in grouped]
 
