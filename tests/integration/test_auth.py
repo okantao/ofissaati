@@ -45,6 +45,13 @@ def test_cookie_is_secure_in_production(
     assert "Secure" in response.headers["set-cookie"]
 
 
+def test_nul_character_in_email_is_rejected(client: TestClient) -> None:
+    response = client.post("/auth/login", data={"email": "a\x00@example.edu", "password": "x"})
+
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "VALIDATION_ERROR"
+
+
 def test_login_ignores_email_case_and_spaces(
     client: TestClient, make_user: Callable[..., User]
 ) -> None:

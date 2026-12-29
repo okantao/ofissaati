@@ -41,6 +41,18 @@ def test_admin_creates_account_that_can_log_in(
     assert login.status_code == 204
 
 
+def test_nul_character_is_rejected(client: TestClient, login_as: LoginAs) -> None:
+    login_as(UserRole.ADMIN)
+
+    responses = [
+        client.post("/admin/users", data=_form(full_name="Ad\x00Soyad")),
+        client.post("/admin/users", data=_form(email="a\x00b@example.edu")),
+        client.post("/admin/holidays", data={"day": "2099-01-01", "name": "Tatil\x00"}),
+    ]
+
+    assert [response.status_code for response in responses] == [422, 422, 422]
+
+
 def test_duplicate_email_conflicts(client: TestClient, login_as: LoginAs) -> None:
     login_as(UserRole.ADMIN)
     client.post("/admin/users", data=_form())

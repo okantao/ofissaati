@@ -51,9 +51,18 @@ Sonuç: İptalde sıradaki öğrenciye otomatik atama ve bildirim, `.ics` indirm
 denendi. Panel ve öğrenci sayfası demo verisiyle açılıp ekran görüntüsünden kontrol edildi. Chart.js
 `integrity` değeri iki ayrı CDN'den indirilen dosyadan hesaplandı.
 
+**7. gün — hata taraması ve test raporu (Claude Code, 29.12.2026):**
+> "bugünün işini yap ve pushla"
+
+Sonuç: Kod baştan okunarak hata adayları çıkarıldı, her aday önce başarısız olan bir testle yeniden üretildi,
+sonra düzeltildi. Paralel stres denemesi testlerin görmediği bir deadlock'u ortaya çıkardı. Beş hata
+düzeltildi, test raporu gerçek sonuçlarla yazıldı (bkz. `04_TEST_REPORT.md`).
+
 ## YZ Hataları ve İnsan Müdahalesi
 | Tarih | Ne üretildi? | Nasıl fark edildi? | Nasıl düzeltildi? |
 | --- | --- | --- | --- |
 | 12.12.2026 | README'yi Python ile düzenlerken `.venv\Scripts\activate` metni normal string içinde yazıldı; `\a` kaçış dizisi zil karakterine (`\x07`) dönüştü ve komut bozuldu. | `SyntaxWarning: invalid escape sequence` uyarısı ve `cat -A` çıktısında `^G` görüldü. | Satır elle düzeltildi; sonraki düzenlemeler doğrudan dosya düzenleme aracıyla yapıldı. |
 | 12.12.2026 | `base.html` için HTMX CDN `integrity` (SRI) değeri YZ tarafından ezberden yazıldı. Yanlış olsaydı tarayıcı HTMX'i sessizce engellerdi. | Ezberden üretilen hash'lere güvenilmemesi kuralı gereği kontrol edildi. | Dosya `curl` ile indirilip `openssl dgst -sha384` ile hash hesaplandı; değer eşleşti, URL açık dosya yoluna (`/dist/htmx.min.js`) çevrildi. |
 | 28.12.2026 | İptalde atama kodu bekleme kaydını kilitlemeden okuyordu; tam o sırada sıradan çıkan öğrenciye yine de randevu atanabilirdi. | Commit öncesinde Claude Code'un kendi kodunu incelemesinde görüldü; bu yarışı deneyen bir test yoktu. | Kayıtlar `FOR UPDATE` ile okunacak şekilde düzeltildi. |
+| 26.12.2026 | YZ'nin yazdığı takvim eşitlemesi, her sayfa açılışında hocanın tüm gelecek slotlarını kilitliyordu; süren iptal ve randevu istekleriyle deadlock oluşabiliyordu. | 29.12.2026'da Claude Code'un paralel stres denemesinde görüldü; `main` kodunda da tekrarlandığı doğrulandı. | İlk düzeltme (yalnızca kapanan slotları kilitlemek) yetmedi, deneme yine deadlock verdi. PostgreSQL logundaki kilit zinciri okunup `SKIP LOCKED` kullanıldı; sonraki iki koşu temiz geçti. |
+| 26.12.2026 | Aynı kod, yalnızca iptal edilmiş randevusu olan eski slotu dolu gibi görüp yerine yeni slot açmıyordu. Şablon geri alınınca da dolu bir randevuyla çakışan slotu açık sayıyordu. | 29.12.2026'da kod incelemesinde fark edildi, iki testle yeniden üretildi. | Açık slot hesabı tek fonksiyonda (`_open_times`) toplandı; liste, randevu alma ve eşitleme aynı kuralı kullanıyor. |

@@ -19,7 +19,15 @@ from app.models import (
     WaitlistEntry,
 )
 from app.services.clock import local_day, utc_now
-from app.services.schedule import add_holiday, add_template, add_time_off, refresh_slots
+from app.services.schedule import (
+    add_holiday,
+    add_template,
+    add_time_off,
+    is_slot_open,
+    refresh_slots,
+    slot_options_by_day,
+)
+from app.templating import local_time
 
 pytestmark = pytest.mark.integration
 
@@ -229,6 +237,61 @@ def test_used_slot_survives_schedule_change(
     _add_template(client, slot_minutes="15")
     todays = [s for s in _slots(db_session, academic) if local_day(s.starts_at) == MONDAY]
     assert [(s.starts_at.minute, s.ends_at.minute) for s in todays] == [(0, 20), (30, 45), (45, 0)]
+
+
+def _use_first_slot(
+    session: Session, academic: User, student: User, status: AppointmentStatus
+) -> Slot:
+    slot = _slots(session, academic)[0]
+    session.add(Appointment(slot_id=slot.id, student_id=student.id, status=status))
+    session.flush()
+    return slot
+
+
+def _replace_template(client: TestClient, session: Session, **overrides: str) -> None:
+    template_id = session.scalar(select(AvailabilityTemplate.id))
+    assert client.delete(f"/academic/templates/{template_id}").status_code == 200
+    _add_template(client, **overrides)
+
+
+def _open_times(session: Session, academic: User) -> list[str]:
+    """Öğrencinin ilk pazartesi için gördüğü slotlar."""
+    days = slot_options_by_day(session, academic.id, student_id=0, now=NOW)
+    return [
+        f"{local_time(slot.starts_at, '%H:%M')}-{local_time(slot.ends_at, '%H:%M')}"
+        for day, slots in days
+        if day == MONDAY
+        for slot in slots
+    ]
+
+
+def test_cancelled_slot_does_not_block_new_slots(
+    client: TestClient, academic: User, make_user: MakeUser, db_session: Session
+) -> None:
+    _add_template(client)
+    student = make_user(UserRole.STUDENT)
+    _use_first_slot(db_session, academic, student, AppointmentStatus.CANCELLED)
+
+    _replace_template(client, db_session, slot_minutes="30")
+
+    assert _open_times(db_session, academic) == ["10:00-10:30", "10:30-11:00"]
+
+
+def test_reopened_slot_stays_closed_while_it_overlaps_a_booking(
+    client: TestClient, academic: User, make_user: MakeUser, db_session: Session
+) -> None:
+    _add_template(client, start_time="10:10")
+    student = make_user(UserRole.STUDENT)
+    old = _use_first_slot(db_session, academic, student, AppointmentStatus.CANCELLED)
+    _replace_template(client, db_session, slot_minutes="30")
+    booked = _use_first_slot(db_session, academic, student, AppointmentStatus.CONFIRMED)
+
+    # İlk şablona dönülür: 10:10–10:30 yeniden istenir ama 10:00–10:30 randevusuyla çakışır.
+    _replace_template(client, db_session, start_time="10:10")
+
+    assert booked.starts_at < old.ends_at
+    assert not is_slot_open(db_session, old, NOW)
+    assert _open_times(db_session, academic) == ["10:30-10:50"]
 
 
 def test_holiday_closes_the_day_for_every_academic(

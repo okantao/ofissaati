@@ -4,6 +4,7 @@ from typing import Annotated
 from pydantic import AfterValidator, BaseModel, Field, StringConstraints
 
 from app.config import SLOT_MINUTES_MAX, SLOT_MINUTES_MIN
+from app.schemas.text import NoNul
 
 
 def _require_wall_clock(value: time) -> time:
@@ -28,4 +29,6 @@ class TimeOffCreate(BaseModel):
 
 class HolidayCreate(BaseModel):
     day: date
-    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
+    name: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120), NoNul
+    ]

@@ -4,7 +4,7 @@ from datetime import date, datetime, time, timedelta
 from itertools import groupby
 from typing import TypeVar
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -167,7 +167,7 @@ def upcoming_slots_by_day(
     session: Session, academic_id: int, now: datetime
 ) -> list[tuple[date, list[Slot]]]:
     slots = _future_slots(session, academic_id, now)
-    wanted = _wanted_slots(session, academic_id, now)
+    wanted = _open_times(session, academic_id, now)
     booked = _booked_slot_ids(session, slots)
     return _group_by_day(
         slot for slot in slots if slot.id in booked or (slot.starts_at, slot.ends_at) in wanted
@@ -178,7 +178,7 @@ def slot_options_by_day(
     session: Session, academic_id: int, student_id: int, now: datetime
 ) -> list[tuple[date, list[SlotOption]]]:
     """Takvimde açık slotlar; öğrencinin zaten randevulu olduğu slotlar hariç."""
-    wanted = _wanted_slots(session, academic_id, now)
+    wanted = _open_times(session, academic_id, now)
     slots = [
         slot
         for slot in _future_slots(session, academic_id, now)
@@ -202,7 +202,7 @@ def is_slot_open(session: Session, slot: Slot, now: datetime) -> bool:
     İptal edilmiş randevusu olan slot, sonradan izin veya tatil eklense de silinemez; tabloda
     durması randevuya açık olduğu anlamına gelmez.
     """
-    return (slot.starts_at, slot.ends_at) in _wanted_slots(session, slot.academic_id, now)
+    return (slot.starts_at, slot.ends_at) in _open_times(session, slot.academic_id, now)
 
 
 def _future_slots(session: Session, academic_id: int, now: datetime) -> list[Slot]:
@@ -232,30 +232,65 @@ def _group_by_day(slots: Iterable[SlotT]) -> list[tuple[date, list[SlotT]]]:
 
 
 def _sync_slots(session: Session, academic_id: int, now: datetime) -> None:
-    wanted = _wanted_slots(session, academic_id, now)
-    # Satır kilidi: silinmek üzere olan slota aynı anda randevu yazılamaz. Kullanım kontrolü
-    # kilitten sonra ayrı sorguyla yapılır ki beklerken yazılan randevu da görülsün.
-    existing = list(
-        session.scalars(
-            select(Slot)
-            .where(Slot.academic_id == academic_id, Slot.starts_at > now)
-            .order_by(Slot.id)
-            .with_for_update()
-        )
-    )
-    stale_ids = {slot.id for slot in existing if (slot.starts_at, slot.ends_at) not in wanted}
-    removable_ids = stale_ids - _used_slot_ids(session, stale_ids)
+    existing = _future_slots(session, academic_id, now)
+    wanted = _open_times(session, academic_id, now)
+    stale = [slot for slot in existing if (slot.starts_at, slot.ends_at) not in wanted]
+    locked_ids = _lock_free_slots(session, stale)
+    if stale:
+        # Randevu kilitten hemen önce yazılmış olabilir; kullanım kilitten sonra yeniden okunur.
+        busy = {SlotTime(s.starts_at, s.ends_at) for s in stale if s.id not in locked_ids}
+        wanted = _open_times(session, academic_id, now, busy)
+    removable_ids = locked_ids - _used_slot_ids(session, locked_ids)
     if removable_ids:
         session.execute(delete(Slot).where(Slot.id.in_(removable_ids)))
 
-    kept = [slot for slot in existing if slot.id not in removable_ids]
-    # Randevulu eski slot korunur; süre değiştiyse yeni slotlar onunla çakışmamalı.
-    session.add_all(
-        Slot(academic_id=academic_id, starts_at=slot.starts_at, ends_at=slot.ends_at)
-        for slot in sorted(wanted)
-        if not any(slot.starts_at < k.ends_at and k.starts_at < slot.ends_at for k in kept)
-    )
+    kept = {slot.starts_at: slot for slot in existing if slot.id not in removable_ids}
+    for starts_at, ends_at in sorted(wanted):
+        if starts_at in kept:
+            # Yalnızca iptal edilmiş randevusu olan eski slot yeni süreyle yeniden kullanılır;
+            # aynı başlangıçla ikinci satırı unique kısıt engeller.
+            kept[starts_at].ends_at = ends_at
+        else:
+            session.add(Slot(academic_id=academic_id, starts_at=starts_at, ends_at=ends_at))
     session.flush()
+
+
+def _lock_free_slots(session: Session, slots: list[Slot]) -> set[int]:
+    """Aktif randevusu olmayan slotları kilitler; o an işlemde olanları beklemez, atlar.
+
+    Takvim her sayfa açılışında eşitlenir; beklemek süren randevu ve iptallerle deadlock'a yol
+    açar. Atlanan slot kullanımda sayılıp korunur, gerekiyorsa sonraki eşitlemede kaldırılır.
+    """
+    free_ids = {slot.id for slot in slots} - _booked_slot_ids(session, slots)
+    if not free_ids:
+        return set()
+    query = select(Slot.id).where(Slot.id.in_(free_ids)).with_for_update(skip_locked=True)
+    return set(session.scalars(query))
+
+
+def _open_times(
+    session: Session, academic_id: int, now: datetime, busy: Iterable[SlotTime] = ()
+) -> set[SlotTime]:
+    """Şablonun istediği slotlar; şablon değişse de korunan kullanımdaki slotla çakışanlar hariç."""
+    wanted = _wanted_slots(session, academic_id, now)
+    in_use = session.execute(
+        select(Slot.starts_at, Slot.ends_at).where(
+            Slot.academic_id == academic_id,
+            Slot.ends_at > now,
+            or_(
+                Slot.id.in_(
+                    select(Appointment.slot_id).where(Appointment.status.in_(ACTIVE_STATUSES))
+                ),
+                Slot.id.in_(select(WaitlistEntry.slot_id)),
+            ),
+        )
+    )
+    preserved = ({SlotTime(*row) for row in in_use} | set(busy)) - wanted
+    return {
+        slot
+        for slot in wanted
+        if not any(slot.starts_at < p.ends_at and p.starts_at < slot.ends_at for p in preserved)
+    }
 
 
 def _wanted_slots(session: Session, academic_id: int, now: datetime) -> set[SlotTime]:
