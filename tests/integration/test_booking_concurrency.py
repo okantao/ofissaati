@@ -14,9 +14,18 @@ from sqlalchemy import func, select, text
 
 from app.db import SessionLocal, engine
 from app.main import app
-from app.models import ACTIVE_STATUSES, Appointment, Notification, User, UserRole, WaitlistEntry
+from app.models import (
+    ACTIVE_STATUSES,
+    Appointment,
+    AvailabilityTemplate,
+    Notification,
+    Slot,
+    User,
+    UserRole,
+    WaitlistEntry,
+)
 from app.services.clock import utc_now
-from app.services.schedule import add_template
+from app.services.schedule import add_template, delete_template, refresh_slots
 from app.services.users import create_user
 from tests.integration.conftest import PASSWORD
 
@@ -181,3 +190,33 @@ def test_joining_during_cancel_never_waits_for_a_free_slot(
     assert joined.status_code in (201, 422)
     assert _active_owners() == (["iki@example.edu"] if joined.status_code == 201 else [])
     assert _row_count(WaitlistEntry) == 0
+
+
+def test_viewing_schedule_does_not_wait_for_a_running_cancellation(slot_ids: list[int]) -> None:
+    # Eşitleme kullanımdaki slotu kilitlerse iptal ve randevu istekleriyle deadlock oluşabilir.
+    assert _book_in_parallel([("bir@example.edu", slot_ids[0])]) == [(201, None)]
+    with SessionLocal() as cancelling, SessionLocal() as viewing:
+        cancelling.execute(
+            text("SELECT id FROM slots WHERE id = :id FOR NO KEY UPDATE"), {"id": slot_ids[0]}
+        )
+        academic_id = viewing.scalar(select(User.id).where(User.role == UserRole.ACADEMIC))
+        viewing.execute(text("SET LOCAL lock_timeout = '2s'"))
+
+        refresh_slots(viewing, academic_id, NOW)
+
+
+def test_slot_being_booked_survives_template_deletion(slot_ids: list[int]) -> None:
+    with SessionLocal() as booking, SessionLocal() as editing:
+        # Randevu isteği slotu kilitledi ama henüz commit etmedi.
+        booking.execute(
+            text("SELECT id FROM slots WHERE id = :id FOR KEY SHARE"), {"id": slot_ids[0]}
+        )
+        template = editing.scalars(select(AvailabilityTemplate)).one()
+        editing.execute(text("SET LOCAL lock_timeout = '2s'"))
+
+        delete_template(editing, template.academic_id, template.id, NOW)
+        assert list(editing.scalars(select(Slot.id))) == [slot_ids[0]]
+
+        booking.rollback()
+        refresh_slots(editing, template.academic_id, NOW)
+        assert list(editing.scalars(select(Slot.id))) == []

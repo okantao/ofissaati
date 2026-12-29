@@ -39,7 +39,9 @@ Diyagramda olmayan her geçiş `InvalidTransition` hatasıdır (422 `INVALID_TRA
 
 **Randevu alırken eşzamanlılık:** Slot çakışmasını kısmi unique index engeller. Öğrenci satırı
 kilitlenir, böylece aynı öğrencinin paralel istekleri 2 aktif randevu sınırını aşamaz. Slot satırına
-alınan paylaşımlı kilit, takvim eşitlemesinin slotu o sırada silmesini önler.
+alınan paylaşımlı kilit, takvim eşitlemesinin slotu o sırada silmesini önler. Eşitleme bu kilidi beklemez
+(`SKIP LOCKED`): işlemdeki slotu kullanımda sayıp korur, gerekiyorsa sonraki eşitlemede kaldırır. Böylece
+sayfa açılışları süren randevu ve iptallerle deadlock'a girmez.
 
 **İptal ve bekleme listesi:** İptal, sıradaki uygun öğrenciye atama ve bildirim tek transaction'dadır.
 Slot satırının kilidi, sıraya girme ile iptali sıraya koyar; böylece kimse boşalmış bir slotu beklemez.
@@ -168,6 +170,8 @@ erDiagram
 Rol isteyen uçlar girişsiz istekte 401 `NOT_AUTHENTICATED`, yanlış rolde 403 `FORBIDDEN` döner. 401'de
 `Accept: text/html` gönderen tarayıcı, JSON yerine (yine 401 koduyla) giriş formunu görür. Rol kontrolü
 `src/app/dependencies.py` içindeki `require_role` ile yapılır.
+
+Desteklenmeyen yöntem 405 `METHOD_NOT_ALLOWED` döner.
 
 Tüm hata yanıtları `{"error": {"code": "...", "message": "..."}}` biçimindedir; kodlar `src/app/services/errors.py` içindedir.
 

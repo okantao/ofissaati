@@ -70,7 +70,8 @@ Kullanım ortamı: masaüstü ve mobil tarayıcı (duyarlı arayüz). Saat dilim
   slot süresi); böylece slotlar her hafta otomatik üretilir.
   - *Kabul:* Aynı gün içinde çakışan ikinci aralık 409 `TEMPLATE_OVERLAP` döner. Şablon, izin veya
     tatil değişince kullanılmamış gelecek slotlar yeniden düzenlenir; randevusu veya bekleyeni olan
-    slot silinmez.
+    slot silinmez ve onunla çakışan yeni slot açılmaz. Yalnızca iptal edilmiş randevusu olan eski slot
+    yeni slotları engellemez.
 - **US-09** Bir akademisyen olarak izin günleri eklemek istiyorum; böylece o günlerde slot
   açılmaz.
 - **US-10** Bir akademisyen olarak otomatik veya manuel onay seçmek, manuel modda bekleyen
