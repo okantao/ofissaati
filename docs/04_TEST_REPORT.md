@@ -65,7 +65,12 @@ iptal etti ve sıraya girdi. `main` kodunda 2 deadlock görüldü. Düzeltmeden 
 | Girişsiz `/student`, `/academic/panel`, `/admin` | `401 NOT_AUTHENTICATED` |
 | Hatalı şifre, olmayan sayfa | `401 INVALID_CREDENTIALS`, `404 NOT_FOUND` |
 
-Giriş gerektiren akışlar bu kontrolde canlıda denenmedi; yerelde entegrasyon testleriyle doğrulandı.
+Düzeltmeler yayına girdikten sonra aynı gün tekrar bakıldı: `/health` `200`, NUL karakterli giriş `422`,
+yanlış HTTP yöntemi `405 METHOD_NOT_ALLOWED` döndü.
+
+Giriş gerektiren akışlar bu kontrolde canlıda denenmedi. Aynı kod yerelde çalıştırılıp Chrome'da elle
+denendi: slot açma, dolu slot hatası, bekleme listesinden otomatik atama ve bildirim, iptal, onay, panel
+grafiği ve sekreterin hesap açması beklendiği gibi çalıştı.
 
 ## Bilinen Kısıtlar
 - **Tarayıcı testi yok:** HTMX etkileşimleri ve Chart.js grafikleri otomatik test edilmez, elle kontrol
