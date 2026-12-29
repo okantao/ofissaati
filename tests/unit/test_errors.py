@@ -48,6 +48,16 @@ def test_unknown_route_returns_not_found_code(client: TestClient) -> None:
     assert response.json()["error"]["code"] == "NOT_FOUND"
 
 
+def test_wrong_method_returns_turkish_error(client: TestClient) -> None:
+    response = client.post("/slot-taken")
+
+    assert response.status_code == 405
+    assert response.json()["error"] == {
+        "code": "METHOD_NOT_ALLOWED",
+        "message": "Bu adres için geçersiz istek yöntemi.",
+    }
+
+
 def test_validation_error_returns_422(client: TestClient) -> None:
     response = client.get("/items/abc")
 

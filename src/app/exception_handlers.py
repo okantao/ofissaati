@@ -19,6 +19,8 @@ async def handle_http_exception(_: Request, exc: StarletteHTTPException) -> JSON
     message = exc.detail if isinstance(exc.detail, str) else "İstek işlenemedi."
     if exc.status_code == 404 and message == "Not Found":
         message = "Kayıt bulunamadı."
+    if exc.status_code == 405:
+        message = "Bu adres için geçersiz istek yöntemi."
     return JSONResponse(
         errors.error_body(code, message), status_code=exc.status_code, headers=exc.headers
     )
