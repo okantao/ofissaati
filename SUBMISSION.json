@@ -3,16 +3,39 @@
   "live_url": "https://ofissaati.onrender.com",
   "health_endpoint": "https://ofissaati.onrender.com/health",
   "repo_url": "https://github.com/okantao/ofissaati",
-  "ci_run_url": "https://github.com/okantao/ofissaati/actions/runs/52496350190",
-  "demo_video_url": "https://youtu.be/ornek-link",
+  "ci_run_url": "https://github.com/okantao/ofissaati/actions/runs/52497373844",
+  "demo_video_url": "https://youtu.be/97hX2D3tAxE",
   "demo_timestamps": {
-    "live_product_walkthrough": "00:15",
-    "core_logic_and_error_case": "01:40",
-    "ci_cd_and_ai_workflow": "03:10"
+    "live_product_walkthrough": "00:00",
+    "core_logic_and_error_case": "00:34",
+    "ci_cd_and_ai_workflow": "02:43"
   },
-  "tech_stack": ["FastAPI", "SQLAlchemy", "PostgreSQL", "Jinja2", "HTMX", "Docker", "GitHub Actions", "Render"],
-  "ai_tools_used": ["Claude Code"],
+  "tech_stack": [
+    "Python 3.11",
+    "FastAPI",
+    "SQLAlchemy",
+    "Alembic",
+    "PostgreSQL",
+    "Neon",
+    "Jinja2",
+    "HTMX",
+    "Chart.js",
+    "pytest",
+    "Ruff",
+    "Docker",
+    "GitHub Actions",
+    "Render"
+  ],
+  "ai_tools_used": [
+    "Claude Code (proje geliştirme)",
+    "OpenAI Codex (demo videosu ve teslim paketi)"
+  ],
   "team_members": [
-    { "name": "Okan VAROL", "student_id": "242802054", "github_username": "okantao", "role": "Tüm geliştirme" }
+    {
+      "name": "Okan VAROL",
+      "student_id": "242802054",
+      "github_username": "okantao",
+      "role": "Tüm geliştirme"
+    }
   ]
 }

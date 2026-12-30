@@ -4,6 +4,7 @@
 | Araç | Kullanım amacı |
 | --- | --- |
 | Claude Code | İskelet, doküman taslakları, kod ve test üretimi |
+| OpenAI Codex | Demo videosu ve teslim paketinin hazırlanması |
 
 ## Başarılı Prompt Örnekleri
 **1. hafta — iskelet (Claude Code, 12.12.2026):**
